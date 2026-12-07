@@ -21,6 +21,8 @@ import androidx.annotation.RequiresPermission;
 import com.google.android.gms.wearable.ConnectionConfiguration;
 
 import org.microg.gms.wearable.diag.WearDiagnostics;
+import org.microg.gms.wearable.diag.WearRfcommAclMonitor;
+import org.microg.gms.wearable.diag.WearRfcommTiming;
 import org.microg.gms.wearable.ConnectHandshake;
 import org.microg.gms.wearable.MessageHandler;
 import org.microg.gms.wearable.TransportConnectionHandler;
@@ -223,6 +225,8 @@ public class BluetoothConnectionThread extends Thread implements Closeable {
         Log.d(TAG, "Socket connected to " + config.address);
         WearDiagnostics.info("rfcomm_outbound_connected address=" + config.address + " rfcomm="
                 + open.method);
+        WearRfcommAclMonitor.ensureRegistered(context);
+        WearRfcommTiming.markOutboundConnected(config.address);
 
         isConnected = true;
         markActivity();

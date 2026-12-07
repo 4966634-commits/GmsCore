@@ -13,9 +13,11 @@ import android.util.Log;
 
 import org.microg.gms.profile.Build;
 import org.microg.gms.wearable.ConnectHandshake;
+import org.microg.gms.wearable.WearDebugPreferences;
 import org.microg.gms.wearable.WearableConnection;
 import org.microg.gms.wearable.diag.WearDiagnostics;
 import org.microg.gms.wearable.diag.WearHandshakeDiagnostics;
+import org.microg.gms.wearable.diag.WearRfcommTiming;
 import org.microg.gms.wearable.proto.Connect;
 import org.microg.gms.wearable.proto.MessagePiece;
 
@@ -94,11 +96,21 @@ public class BluetoothWearableConnection extends WearableConnection {
         Log.d(TAG, "Starting handshake, local node ID: " + localNodeId);
         String address = socket.getRemoteDevice().getAddress();
         try {
-            WearHandshakeDiagnostics.quickPeekPushback(pushback, address, rfcommOpenMethod);
+            // UKEY2 before peek (see HANDSHAKE-PROTOCOL-NOTES.md) so peek cannot delay first byte.
             if (context != null) {
                 WearUkey2BeforeConnect.runIfEnabled(context, address, is, os);
             }
+            boolean skipPeek = context != null
+                    && WearDebugPreferences.isSkipHandshakePeek(context);
+            if (skipPeek) {
+                WearDiagnostics.info("handshake_preamble address=" + address + " rfcomm="
+                        + rfcommOpenMethod + " skipped=true (immediate_write)");
+            } else {
+                WearHandshakeDiagnostics.quickPeekPushback(pushback, address, rfcommOpenMethod);
+            }
         } catch (IOException e) {
+            WearRfcommTiming.logSocketEnd(address, "prep_failed",
+                    "err=" + e.getMessage() + " rfcomm=" + rfcommOpenMethod);
             WearHandshakeDiagnostics.stage(address, "failed",
                     "prep err=" + e.getMessage() + " rfcomm=" + rfcommOpenMethod);
             return false;
@@ -132,7 +144,10 @@ public class BluetoothWearableConnection extends WearableConnection {
             return true;
 
         } catch (IOException e) {
-            WearHandshakeDiagnostics.stage(socket.getRemoteDevice().getAddress(), "failed",
+            String addr = socket.getRemoteDevice().getAddress();
+            WearRfcommTiming.logSocketEnd(addr, "handshake_failed",
+                    "err=" + e.getMessage() + " rfcomm=" + rfcommOpenMethod);
+            WearHandshakeDiagnostics.stage(addr, "failed",
                     "exception=" + e.getMessage() + " rfcomm=" + rfcommOpenMethod);
             if (timedOut.get()) {
                 Log.e(TAG, "Handshake failed due to timeout", e);

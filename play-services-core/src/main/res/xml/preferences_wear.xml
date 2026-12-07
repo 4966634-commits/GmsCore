@@ -37,6 +37,16 @@
         android:summary="@string/pref_wear_export_diagnostics_summary"
         app:iconSpaceReserved="false" />
     <androidx.preference.SwitchPreferenceCompat
+        android:key="pref_wear_skip_handshake_peek"
+        android:title="@string/pref_wear_skip_handshake_peek_title"
+        android:summary="@string/pref_wear_skip_handshake_peek_summary"
+        app:iconSpaceReserved="false" />
+    <androidx.preference.SwitchPreferenceCompat
+        android:key="pref_wear_inbound_listen_mode"
+        android:title="@string/pref_wear_inbound_listen_mode_title"
+        android:summary="@string/pref_wear_inbound_listen_mode_summary"
+        app:iconSpaceReserved="false" />
+    <androidx.preference.SwitchPreferenceCompat
         android:key="pref_wear_ukey2_before_connect"
         android:title="@string/pref_wear_ukey2_before_connect_title"
         android:summary="@string/pref_wear_ukey2_before_connect_summary"

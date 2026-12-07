@@ -12,6 +12,8 @@ import android.content.SharedPreferences;
 public final class WearDebugPreferences {
     private static final String PREFS = "wear_debug_prefs";
     private static final String KEY_UKEY2_BEFORE_CONNECT = "ukey2_before_connect";
+    private static final String KEY_SKIP_HANDSHAKE_PEEK = "skip_handshake_peek";
+    private static final String KEY_INBOUND_LISTEN_MODE = "inbound_listen_mode";
 
     private WearDebugPreferences() {}
 
@@ -25,5 +27,25 @@ public final class WearDebugPreferences {
 
     public static void setUkey2BeforeConnect(Context context, boolean enabled) {
         prefs(context).edit().putBoolean(KEY_UKEY2_BEFORE_CONNECT, enabled).apply();
+    }
+
+    /** Skip the ≤100 ms inbound peek; first outbound write immediately after RFCOMM up. */
+    public static boolean isSkipHandshakePeek(Context context) {
+        return prefs(context).getBoolean(KEY_SKIP_HANDSHAKE_PEEK, false);
+    }
+
+    public static void setSkipHandshakePeek(Context context, boolean skip) {
+        prefs(context).edit().putBoolean(KEY_SKIP_HANDSHAKE_PEEK, skip).apply();
+    }
+
+    /**
+     * Retry connect starts RFCOMM server listen (watch-initiated) instead of outbound client.
+     */
+    public static boolean isInboundListenMode(Context context) {
+        return prefs(context).getBoolean(KEY_INBOUND_LISTEN_MODE, false);
+    }
+
+    public static void setInboundListenMode(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_INBOUND_LISTEN_MODE, enabled).apply();
     }
 }

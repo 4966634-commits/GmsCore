@@ -61,6 +61,18 @@ class WearFragment : PreferenceFragmentCompat() {
             (requireContext().applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
         exportDiag?.isVisible = debuggable
 
+        fun bindDebugSwitch(key: String, getter: (android.content.Context) -> Boolean, setter: (android.content.Context, Boolean) -> Unit) {
+            val sw = preferenceScreen.findPreference<SwitchPreferenceCompat>(key)
+            sw?.isVisible = debuggable
+            sw?.isChecked = getter(requireContext())
+            sw?.setOnPreferenceChangeListener { _, newValue ->
+                setter(requireContext(), newValue as Boolean)
+                true
+            }
+        }
+        bindDebugSwitch("pref_wear_skip_handshake_peek", WearDebugPreferences::isSkipHandshakePeek, WearDebugPreferences::setSkipHandshakePeek)
+        bindDebugSwitch("pref_wear_inbound_listen_mode", WearDebugPreferences::isInboundListenMode, WearDebugPreferences::setInboundListenMode)
+
         val ukey2Switch =
             preferenceScreen.findPreference<SwitchPreferenceCompat>("pref_wear_ukey2_before_connect")
         ukey2Switch?.isVisible = debuggable

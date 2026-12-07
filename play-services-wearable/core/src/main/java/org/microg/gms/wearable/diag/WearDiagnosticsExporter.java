@@ -25,6 +25,8 @@ import org.microg.gms.wearable.ConfigurationDatabaseHelper;
 import org.microg.gms.wearable.NodeDatabaseHelper;
 import org.microg.gms.wearable.WearableImpl;
 import org.microg.gms.wearable.WearableService;
+import org.microg.gms.wearable.WearDebugPreferences;
+import org.microg.gms.wearable.bluetooth.WearInboundListenDebug;
 import org.microg.gms.wearable.bluetooth.WearableBtUuid;
 
 import java.io.File;
@@ -54,6 +56,18 @@ public final class WearDiagnosticsExporter {
         WearDiagnostics.ensureInitialized(app);
         org.microg.gms.wearable.bluetooth.WearRfcommHandshakeBackoff.clearAll();
         WearDiagnostics.info("retry_connect_bonded_watch_begin");
+        WearRfcommAclMonitor.ensureRegistered(app);
+        if (WearDebugPreferences.isInboundListenMode(app)) {
+            WearDiagnostics.info("retry_connect_mode=inbound_listen");
+            if (ContextCompat.checkSelfPermission(app, Manifest.permission.BLUETOOTH_CONNECT)
+                    == PackageManager.PERMISSION_GRANTED) {
+                WearInboundListenDebug.startAsync(app, 90_000);
+            } else {
+                WearDiagnostics.info("retry_connect_inbound_listen_denied permission=BLUETOOTH_CONNECT");
+            }
+            WearDiagnostics.info("retry_connect_bonded_watch_end inbound_listen=started");
+            return;
+        }
         WearableImpl wearable = WearableService.ensureInitialized(app, SERVICE_WARMUP_MS);
         if (wearable != null) {
             wearable.provisionBondedWearWatches("ui_retry_bonded_watch");
@@ -89,7 +103,13 @@ public final class WearDiagnosticsExporter {
                 .append(WearableServiceInitStatus.isServiceInitializedForExport(app))
                 .append('\n');
         sb.append("wear_debug_ukey2_before_connect: ")
-                .append(org.microg.gms.wearable.WearDebugPreferences.isUkey2BeforeConnect(app))
+                .append(WearDebugPreferences.isUkey2BeforeConnect(app))
+                .append('\n');
+        sb.append("wear_debug_skip_handshake_peek: ")
+                .append(WearDebugPreferences.isSkipHandshakePeek(app))
+                .append('\n');
+        sb.append("wear_debug_inbound_listen_mode: ")
+                .append(WearDebugPreferences.isInboundListenMode(app))
                 .append('\n');
         sb.append('\n');
 

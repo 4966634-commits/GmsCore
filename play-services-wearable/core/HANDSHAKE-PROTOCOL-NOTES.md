@@ -9,8 +9,10 @@ Not upstream policy — compare before merge.
 |-------|-------------------|---------|
 | Payload | `RootMessage` with `connect` field (`Connect` proto in `wearable.proto`) | deadYokai #3204 / legacy microg/Wearable |
 | Framing | SHA1 digest over full `RootMessage` bytes; one or more `MessagePiece` (Wire); each piece on RFCOMM: **big-endian `int32` length** + Wire `MessagePiece` | `WearableConnection.writeMessage` |
-| Order (toggle **off**) | After RFCOMM up: optional ≤100 ms peer peek (pushback) → **local `Connect` outbound** → read peer `RootMessage.connect` | `BluetoothWearableConnection.handshake` + `ConnectHandshake` |
-| Order (toggle **on**, debug) | peek → **single byte `0x08`** (encryption/UKEY2 selector) → **length-prefixed `Ukey2Message` CLIENT_INIT** → then same Connect path | Experimental `WearUkey2BeforeConnect` |
+| Order (default peek **on**) | After RFCOMM up: **UKEY2 block first** (if toggle) → optional ≤100 ms peek (pushback) → **local `Connect` outbound** → read peer `connect` | `BluetoothWearableConnection.handshake` |
+| Peek toggle **off** | Skip peek → first outbound write at RFCOMM **t+0 ms** (`handshake_preamble … skipped=true`) | `WearDebugPreferences.skip_handshake_peek` |
+| UKEY2 toggle **on** | Before peek: **`0x08`** selector → length-prefixed **CLIENT_INIT** → then peek (unless skipped) → Connect | `WearUkey2BeforeConnect` |
+| Inbound listen (debug) | Phone **server** on WearableBt UUID 90 s; log `rfcomm_inbound_accepted` + first bytes — no handshake | `WearInboundListenDebug` (#3204 also has `BluetoothServer` ROLE_SERVER) |
 
 **Tallis #4012** (`wear-bluetooth`): documents companion-side CryptAuth / UKEY2 protos and SmartDevice account glue we vend from `play-services-core-proto`; it does **not** replace deadYokai’s `ConnectHandshake` — our baseline Connect order matches **#3204**.
 
@@ -33,6 +35,13 @@ Protobuf definitions: `com.google.security.cryptauth.lib.securegcm.*` (Tallis #4
 | `handshake_outbound kind=ukey2_selector` | Single-byte selector |
 | `handshake_outbound kind=ukey2_client_init_message` | Length-prefixed CLIENT_INIT |
 | `handshake_inbound_eof` | Bytes readable when handshake I/O failed (pushback peek) |
+| `rfcomm_t0` / `rfcomm_socket_eof` | Epoch at outbound connect; **since_connect_ms** on close |
+| `acl_event` | `ACL_DISCONNECTED` / `ACL_CONNECTED` with `rfcomm_since_connect_ms` |
+| `rfcomm_inbound_*` | Debug server accept + first peer bytes |
+
+## Initiator roles (#3204 / #4012)
+
+Stock microG fork stack (**deadYokai #3204**): phone may run **outbound client** (`BluetoothClient`, ROLE_CLIENT) and **inbound server** (`BluetoothServer`, ROLE_SERVER) on the same WearableBt UUID. **Tallis #4012** adds CryptAuth/UKEY2 protos for companion pairing research; it does not redefine Connect framing. OHealth on Huawei often needs **outbound secure RFCOMM** (#3509); whether the **watch** ever dials the phone is what **inbound listen mode** tests.
 
 ## Attribution summary
 

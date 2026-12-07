@@ -19,6 +19,7 @@ import android.util.Log
 import org.microg.gms.wearable.diag.WearDiagnostics
 import org.microg.gms.wearable.diag.WearHandshakeDiagnostics
 import org.microg.gms.wearable.diag.WearHandshakeFrameLog
+import org.microg.gms.wearable.diag.WearRfcommTiming
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.IOException
@@ -39,8 +40,13 @@ object WearUkey2BeforeConnect {
         Log.i(TAG, "ukey2_before_connect_begin address=$address")
         WearDiagnostics.info("ukey2_before_connect_begin address=$address")
         WearHandshakeFrameLog.logUkey2Selector(address, ENCRYPTION_UKEY2)
-        out.write(ENCRYPTION_UKEY2.toInt())
-        out.flush()
+        try {
+            out.write(ENCRYPTION_UKEY2.toInt())
+            out.flush()
+        } catch (e: IOException) {
+            WearRfcommTiming.logSocketEnd(address, "ukey2_selector_write", "err=${e.message}")
+            throw e
+        }
         WearDiagnostics.info("ukey2_selector_sent address=$address byte=08")
         pollAndLogAvailable(`in`, address, "after_selector", 400)
 
