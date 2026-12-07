@@ -2,7 +2,7 @@
 
 Reference for **bc-40426758** while pairing OPW3. Attach a **text checklist** (OK / NOT OK) to every `[LOCAL]` PR comment per OWNER @7495485245.
 
-Build under test: **`wear-os-debug-preview` @ `7bce5435`** → P60: `com.google.android.gms-252432000-hw.apk`.
+Build under test: **`wear-os-debug-preview` @ `725a5ad3`** → P60: `com.google.android.gms-252432000-hw.apk` (SHA-256 w body release).
 
 ## Items (GMS app Self-Check UI)
 
