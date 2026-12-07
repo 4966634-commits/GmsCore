@@ -30,6 +30,7 @@ import com.google.android.material.button.MaterialButton
 import org.microg.gms.wearable.BaseWearableCallbacks
 import org.microg.gms.wearable.WearableClientImpl
 import org.microg.gms.wearable.WearableTerms
+import org.microg.gms.wearable.diag.WearDiagnostics
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
@@ -67,6 +68,12 @@ class TermsOfServiceActivity : AppCompatActivity() {
         perWatchConsents = intent.getBooleanExtra(EXTRA_USE_CONSENT_PER_WATCH, false)
         showBackup = intent.getBooleanExtra(EXTRA_SHOW_BACKUP_CONSENT, false)
         isLeDevice = intent.getBooleanExtra(EXTRA_IS_LE_DEVICE, false)
+
+        WearDiagnostics.ensureInitialized(this)
+        WearDiagnostics.info(
+            "wear_tos_activity_open watchNodeId=$watchNodeId account=$accountName "
+                + "isLeDevice=$isLeDevice"
+        )
 
         if (termsContext != WearableTerms.CONTEXT_UNSUPERVISED) {
             Log.w(TAG, "Unsupported terms context $termsContext")

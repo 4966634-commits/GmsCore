@@ -466,8 +466,48 @@ public class WearableImpl {
                             + e.getMessage());
                 }
             }
+            ensureInboundServerForWatch(address, lastWearCompanionPackage, reason);
             ensureOutboundSecureRfcomm(address, lastWearCompanionPackage, reason);
         }
+    }
+
+    /**
+     * Phone ROLE_SERVER on WearableBt (#3204) so the watch can open inbound RFCOMM during OOBE.
+     * OHealth/stock GMS normally {@code putConfig} this; we auto-add if missing after bond.
+     */
+    @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
+    private void ensureInboundServerForWatch(String watchAddress, String companionPackage,
+            String reason) {
+        if (TextUtils.isEmpty(watchAddress)) return;
+        ConnectionConfiguration existing = getConfigurationByName("server");
+        if (existing == null) {
+            for (ConnectionConfiguration c : getConfigurations()) {
+                if (c.role == ROLE_SERVER
+                        && (c.type == TYPE_BLUETOOTH_RFCOMM || c.type == 5)
+                        && watchAddress.equalsIgnoreCase(c.address)) {
+                    existing = c;
+                    break;
+                }
+            }
+        }
+        if (existing != null) {
+            WearDiagnostics.info("pairing_server_config present name=" + existing.name
+                    + " role=" + existing.role + " address=" + existing.address + " enabled="
+                    + existing.enabled + " reason=" + reason);
+            if (!existing.enabled) {
+                enableConnection(existing.name);
+            }
+            return;
+        }
+        String pkg = companionPackage != null ? companionPackage : context.getPackageName();
+        ConnectionConfiguration server = new ConnectionConfiguration(
+                "server", watchAddress, TYPE_BLUETOOTH_RFCOMM, ROLE_SERVER, true,
+                false, null, true, null, pkg, 0, null, false, true, null,
+                true, null, 0, 0);
+        WearDiagnostics.info("pairing_auto_server_config reason=" + reason + " watch_address="
+                + watchAddress + " package=" + pkg);
+        createConnection(server);
+        enableConnection(server.name);
     }
 
     @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
@@ -1493,6 +1533,12 @@ public class WearableImpl {
         Log.d(TAG, "enableConnection: " + name);
 
         ConnectionConfiguration config = getConfigurationByName(name);
+        if (config == null) {
+            Log.w(TAG, "enableConnection: unknown config " + name);
+            return;
+        }
+        WearDiagnostics.info("connection_enable name=" + name + " role=" + config.role
+                + " type=" + config.type + " address=" + config.address);
 
         configDatabase.setEnabledState(config.name, true);
         configurationsUpdated = true;
@@ -1696,6 +1742,9 @@ public class WearableImpl {
         }
 
         Log.d(TAG, "putConfig[new]: " + config);
+        WearDiagnostics.info("connection_config_created name=" + config.name + " role="
+                + config.role + " type=" + config.type + " address=" + config.address
+                + " migrating=" + config.migrating + " pkg=" + config.packageName);
         configDatabase.putConfiguration(config);
         configurationsUpdated = true;
 

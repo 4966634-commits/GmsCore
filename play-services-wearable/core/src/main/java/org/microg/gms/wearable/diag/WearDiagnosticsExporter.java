@@ -111,6 +111,11 @@ public final class WearDiagnosticsExporter {
         sb.append("wear_debug_inbound_listen_mode: ")
                 .append(WearDebugPreferences.isInboundListenMode(app))
                 .append('\n');
+        sb.append("\n--- Fresh OOBE pairing (see play-services-wearable/core/OOBE-PAIRING-READINESS.md) ---\n");
+        sb.append("watch_logcat: adb -s H631104000083F1E01L3 logcat -v time BluetoothServer:V "
+                + "WearableService:V *:S\n");
+        sb.append("phone_logcat: adb logcat -v time WearDiag:I WearConnectHandshake:D Ukey2:I *:S\n");
+        sb.append("oobe_debug_defaults: ukey2=OFF skip_peek=OFF inbound_listen=OFF\n");
         sb.append('\n');
 
         WearPermissionSnapshot.appendTo(sb, app);

@@ -10,6 +10,7 @@ import android.util.Log;
 import com.google.android.gms.wearable.ConnectionConfiguration;
 
 import org.microg.gms.wearable.WearableImpl;
+import org.microg.gms.wearable.diag.WearDiagnostics;
 
 import java.io.Closeable;
 import java.util.HashMap;
@@ -46,6 +47,8 @@ public class BleManager implements Closeable {
         }
 
         Log.d(TAG, "enable: creating BleConnectionManager for " + config.address);
+        WearDiagnostics.info("ble_enable address=" + config.address + " role=" + config.role
+                + " name=" + config.name);
         e = createEntry(config);
         entries.put(config.address, e);
     }
@@ -68,6 +71,8 @@ public class BleManager implements Closeable {
             return;
         }
         Log.d(TAG, "enableClient: starting BleClientConnection for " + config.address);
+        WearDiagnostics.info("ble_client_enable address=" + config.address + " name="
+                + config.name);
         BleClientConnection c = new BleClientConnection(context, wearable, btAdapter, config);
         clients.put(config.address, c);
         c.start();

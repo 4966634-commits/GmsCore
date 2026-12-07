@@ -54,6 +54,7 @@ import com.google.android.gms.wearable.WearableStatusCodes;
 import com.google.android.gms.wearable.internal.*;
 
 import org.microg.gms.profile.Build;
+import org.microg.gms.wearable.diag.WearDiagnostics;
 import org.microg.gms.wearable.channel.ChannelManager;
 import org.microg.gms.wearable.channel.ChannelStateMachine;
 import org.microg.gms.wearable.channel.ChannelStatusCodes;
@@ -202,6 +203,9 @@ public class WearableServiceImpl extends IWearableService.Stub {
     @Override
     public void putConfig(IWearableCallbacks callbacks, final ConnectionConfiguration config) throws RemoteException {
         config.packageName = this.packageName;
+        WearDiagnostics.info("api_putConfig caller=" + packageName + " name=" + config.name
+                + " role=" + config.role + " type=" + config.type + " address=" + config.address
+                + " migrating=" + config.migrating);
         postMain(callbacks, () -> {
             wearable.createConnection(config);
             wearable.enableConnection(config.name);
@@ -970,6 +974,9 @@ public class WearableServiceImpl extends IWearableService.Stub {
     @RequiresPermission(Manifest.permission.GET_ACCOUNTS)
     @Override
     public void acceptTerms(IWearableCallbacks callbacks, AcceptTermsRequest request) throws RemoteException {
+        WearDiagnostics.info("api_acceptTerms caller=" + packageName + " nodeId=" + request.nodeId
+                + " account=" + request.accountName + " context=" + request.termsContext
+                + " accepted=" + request.acceptedTermTypes);
         Log.d(TAG, "acceptTerms: context=" + request.termsContext + ", accepted=" + request.acceptedTermTypes
                 + ", skipped=" + request.skippedTermTypes + ", node=" + request.nodeId
                 + ", perWatch=" + request.perWatchConsents);

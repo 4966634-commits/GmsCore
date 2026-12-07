@@ -24,6 +24,7 @@ import com.google.android.gms.wearable.ConnectionConfiguration;
 import org.microg.gms.wearable.ConnectHandshake;
 import org.microg.gms.wearable.TransportConnectionHandler;
 import org.microg.gms.wearable.WearableImpl;
+import org.microg.gms.wearable.diag.WearDiagnostics;
 import org.microg.gms.wearable.WearableConnection;
 import org.microg.gms.wearable.proto.RootMessage;
 
@@ -258,7 +259,10 @@ public class BluetoothServer implements Closeable {
             BluetoothSocket clientSocket = serverSocket.accept();
 
             if (clientSocket != null) {
-                Log.d(TAG, "Client connected from: " + clientSocket.getRemoteDevice().getAddress());
+                String peer = clientSocket.getRemoteDevice().getAddress();
+                Log.d(TAG, "Client connected from: " + peer);
+                WearDiagnostics.info("rfcomm_inbound_server_accept address=" + peer
+                        + " config_name=" + (config.name != null ? config.name : "server"));
                 handleConnection(clientSocket);
             }
         }
