@@ -126,7 +126,9 @@ public final class WearDiagnosticsExporter {
         sb.append("oobe_debug_defaults: ukey2=OFF skip_peek=OFF inbound_listen=OFF\n");
         sb.append("export_grep_oobe: oobe_heytap_watch_status oobe_setup_sync_marker "
                 + "oobe_oem_setup_info_in ohealth_data_in ohealth_msg_in ohealth_api_acceptTerms "
-                + "handshake_preamble peer_first_connect handshake_inbound connect_inbound "
+                + "handshake_preamble oobe_forced_peek oobe_wait_peer_connect handshake_oobe_wait_peer "
+                + "peer_first_connect handshake_inbound connect_inbound handshake_local_identity "
+                + "rfcomm_open_ok secure_sdp "
                 + "rfcomm_inbound_server_listen rfcomm_fast_close rfcomm_socket_eof "
                 + "peer_appkey_mapped\n");
         sb.append("pairing_playbook: play-services-wearable/core/PAIRING-OWNER-CAPTURE.md\n");

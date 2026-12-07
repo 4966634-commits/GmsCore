@@ -154,8 +154,10 @@ public class BluetoothConnectionThread extends Thread implements Closeable {
                 } catch (IOException e) {
                     Log.w(TAG, "Connection failed: " + e.getMessage());
                     String err = e.getMessage() != null ? e.getMessage() : "";
-                    if (err.contains("read failed") || err.contains("handshake")
-                            || err.contains("closed") || err.contains("timeout")) {
+                    boolean oobe = TextUtils.isEmpty(config.peerNodeId)
+                            && TextUtils.isEmpty(config.nodeId);
+                    if (!oobe && (err.contains("read failed") || err.contains("handshake")
+                            || err.contains("closed") || err.contains("timeout"))) {
                         WearRfcommReconnectPrefs.markPreferInsecureAfterTransportFailure(
                                 config.address);
                     }
@@ -222,13 +224,19 @@ public class BluetoothConnectionThread extends Thread implements Closeable {
             btAdapter.cancelDiscovery();
         }
 
-        boolean secureFirst = !WearRfcommReconnectPrefs.preferInsecureOpenFirst(config.address);
+        boolean oobeUnprovisioned = TextUtils.isEmpty(config.peerNodeId)
+                && TextUtils.isEmpty(config.nodeId);
+        if (oobeUnprovisioned) {
+            WearRfcommReconnectPrefs.clear(config.address);
+        }
+        boolean secureFirst = oobeUnprovisioned
+                || !WearRfcommReconnectPrefs.preferInsecureOpenFirst(config.address);
         WearDiagnostics.info("rfcomm_outbound_connect address=" + config.address
                 + " uuid=" + WEAR_BT_UUID + " role=" + config.role + " type=" + config.type
                 + " peerNodeId=" + config.peerNodeId + " nodeId=" + config.nodeId
                 + " dataItemSync=" + config.dataItemSyncEnabled + " bonded="
                 + (btDevice.getBondState() == BluetoothDevice.BOND_BONDED)
-                + " secure_first=" + secureFirst);
+                + " secure_first=" + secureFirst + " oobe_unprovisioned=" + oobeUnprovisioned);
         WearBluetoothRfcomm.OpenResult open = WearBluetoothRfcomm.open(btDevice, WEAR_BT_UUID, secureFirst);
         socket = open.socket;
         connectSocketWithTimeout(socket);
@@ -242,18 +250,21 @@ public class BluetoothConnectionThread extends Thread implements Closeable {
         isConnected = true;
         markActivity();
 
+        // Phone node Connect.packageName must match hosting GMS (not companion app id).
+        String connectPackage = context.getPackageName();
+        WearDiagnostics.info("handshake_local_identity address=" + config.address
+                + " connect_package=" + connectPackage + " config_package="
+                + config.packageName);
         ConnectHandshake.LocalIdentity local = new ConnectHandshake.LocalIdentity(
                 wearableImpl.getLocalNodeId(),
                 Build.MODEL,
                 getAndroidId(),
                 wearableImpl.getClockworkNodePreferences().getNetworkId(),
-                null,
+                connectPackage,
                 config.migrating,
                 config.migrating ? wearableImpl.getClockworkNodePreferences().getPeerNodeId() : null
         );
 
-        boolean oobeUnprovisioned = TextUtils.isEmpty(config.peerNodeId)
-                && TextUtils.isEmpty(config.nodeId);
         BluetoothWearableConnection btConn = new BluetoothWearableConnection(socket, local,
                 WearableConnection.NOOP, open.method, oobeUnprovisioned);
 

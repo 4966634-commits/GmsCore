@@ -111,12 +111,18 @@ public class BluetoothWearableConnection extends WearableConnection {
                 WearUkey2BeforeConnect.runIfEnabled(context, address, is, os);
             }
             boolean skipPeek = context != null
-                    && WearDebugPreferences.isSkipHandshakePeek(context);
+                    && WearDebugPreferences.isSkipHandshakePeek(context)
+                    && !oobeUnprovisionedPeer;
             handshakePreambleBytes = 0;
             if (skipPeek) {
                 WearDiagnostics.info("handshake_preamble address=" + address + " rfcomm="
                         + rfcommOpenMethod + " skipped=true (immediate_write)");
             } else {
+                if (oobeUnprovisionedPeer && context != null
+                        && WearDebugPreferences.isSkipHandshakePeek(context)) {
+                    WearDiagnostics.info("handshake_preamble address=" + address
+                            + " oobe_forced_peek=true (ignore skip_handshake_peek)");
+                }
                 int peekMs = oobeUnprovisionedPeer ? 280 : 100;
                 handshakePreambleBytes = WearHandshakeDiagnostics.quickPeekPushback(pushback,
                         address, rfcommOpenMethod, peekMs);
@@ -150,7 +156,9 @@ public class BluetoothWearableConnection extends WearableConnection {
         watchdogHandler.postDelayed(timeoutWatchdog, HANDSHAKE_TIMEOUT_MS);
 
         try {
-            Connect peer = ConnectHandshake.perform(this, localIdentity, handshakePreambleBytes);
+            int oobeWaitMs = oobeUnprovisionedPeer && handshakePreambleBytes == 0 ? 900 : 0;
+            Connect peer = ConnectHandshake.perform(this, localIdentity, handshakePreambleBytes,
+                    oobeWaitMs);
 
             if (timedOut.get()) {
                 return false;
@@ -355,5 +363,29 @@ public class BluetoothWearableConnection extends WearableConnection {
     @Override
     public String getRemoteAddress() {
         return socket.getRemoteDevice().getAddress();
+    }
+
+    @Override
+    public org.microg.gms.wearable.proto.Connect tryReadPeerConnectWithin(long waitMs)
+            throws IOException {
+        if (waitMs <= 0 || isClosed.get()) {
+            return null;
+        }
+        long deadline = System.currentTimeMillis() + waitMs;
+        String address = getRemoteAddress();
+        while (System.currentTimeMillis() < deadline && !isClosed.get()) {
+            try {
+                if (pushback.available() >= 4) {
+                    return ConnectHandshake.readValidatedPeerConnect(this, localIdentity);
+                }
+                Thread.sleep(25);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+        WearDiagnostics.info("handshake_oobe_wait_peer address=" + address
+                + " elapsed_ms=" + waitMs + " inbound_avail=" + pushback.available());
+        return null;
     }
 }

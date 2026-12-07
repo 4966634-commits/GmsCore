@@ -44,16 +44,22 @@ public final class WearBluetoothRfcomm {
         if (secureFirst) {
             try {
                 WearDiagnostics.info("rfcomm_open_try method=secure_sdp address=" + address);
-                return new OpenResult(device.createRfcommSocketToServiceRecord(serviceUuid), "secure_sdp");
+                BluetoothSocket s = device.createRfcommSocketToServiceRecord(serviceUuid);
+                WearDiagnostics.info("rfcomm_open_ok method=secure_sdp address=" + address
+                        + " uuid=" + serviceUuid);
+                return new OpenResult(s, "secure_sdp");
             } catch (IOException e) {
                 last = e;
                 WearDiagnostics.info("rfcomm_open_failed method=secure_sdp address=" + address
                         + " err=" + e.getMessage());
             }
             try {
-                WearDiagnostics.info("rfcomm_open_try method=insecure address=" + address);
-                return new OpenResult(
-                        device.createInsecureRfcommSocketToServiceRecord(serviceUuid), "insecure_sdp");
+                WearDiagnostics.info("rfcomm_open_try method=insecure address=" + address
+                        + " uuid=" + serviceUuid);
+                BluetoothSocket s = device.createInsecureRfcommSocketToServiceRecord(serviceUuid);
+                WearDiagnostics.info("rfcomm_open_ok method=insecure_sdp address=" + address
+                        + " uuid=" + serviceUuid);
+                return new OpenResult(s, "insecure_sdp");
             } catch (IOException e) {
                 last = e;
                 WearDiagnostics.info("rfcomm_open_failed method=insecure address=" + address
@@ -61,9 +67,11 @@ public final class WearBluetoothRfcomm {
             }
         } else {
             try {
-                WearDiagnostics.info("rfcomm_open_try method=insecure address=" + address);
-                return new OpenResult(
-                        device.createInsecureRfcommSocketToServiceRecord(serviceUuid), "insecure_sdp");
+                WearDiagnostics.info("rfcomm_open_try method=insecure address=" + address
+                        + " uuid=" + serviceUuid);
+                BluetoothSocket s = device.createInsecureRfcommSocketToServiceRecord(serviceUuid);
+                WearDiagnostics.info("rfcomm_open_ok method=insecure_sdp address=" + address);
+                return new OpenResult(s, "insecure_sdp");
             } catch (IOException e) {
                 last = e;
                 WearDiagnostics.info("rfcomm_open_failed method=insecure address=" + address

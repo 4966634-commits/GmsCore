@@ -100,6 +100,14 @@ public abstract class WearableConnection implements Runnable {
         // default: no raw socket access
     }
 
+    /**
+     * OOBE only: wait for peer {@code Connect} without sending local Connect first.
+     * @return decoded peer connect or null on timeout.
+     */
+    public Connect tryReadPeerConnectWithin(long waitMs) throws IOException {
+        return null;
+    }
+
     protected RootMessage readMessage() throws IOException {
         while (true) {
             MessagePiece piece = readMessagePiece();

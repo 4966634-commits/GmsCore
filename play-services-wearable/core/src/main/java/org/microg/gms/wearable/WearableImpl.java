@@ -563,10 +563,16 @@ public class WearableImpl {
             return;
         }
         String pkg = companionPackage != null ? companionPackage : context.getPackageName();
+        int serverType = TYPE_BLUETOOTH_RFCOMM;
+        ConnectionConfiguration clientCfg = getConfigurationByAddressAndRole(watchAddress,
+                ROLE_CLIENT);
+        if (clientCfg != null && clientCfg.type == 5) {
+            serverType = 5;
+        }
         ConnectionConfiguration server = new ConnectionConfiguration(
-                "server", watchAddress, TYPE_BLUETOOTH_RFCOMM, ROLE_SERVER, true,
+                "server", watchAddress, serverType, ROLE_SERVER, true,
                 false, null, true, null, pkg, 0, null, false, true, null,
-                true, null, 0, 0);
+                true, null, 0, 35);
         WearDiagnostics.info("pairing_auto_server_config reason=" + reason + " watch_address="
                 + watchAddress + " package=" + pkg);
         createConnection(server);
@@ -1888,6 +1894,10 @@ public class WearableImpl {
         }
 
         try {
+            if (force) {
+                WearRfcommHandshakeBackoff.reset(config.address);
+                WearRfcommReconnectPrefs.clear(config.address);
+            }
             if (force && config.connected) {
                 disableConnection(config.name);
             }

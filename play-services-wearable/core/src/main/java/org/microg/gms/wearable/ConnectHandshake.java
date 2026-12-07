@@ -46,20 +46,42 @@ public class ConnectHandshake {
 
     public static Connect perform(WearableConnection connection, LocalIdentity local)
             throws IOException {
-        return perform(connection, local, 0);
+        return perform(connection, local, 0, 0);
+    }
+
+    public static Connect perform(WearableConnection connection, LocalIdentity local,
+            int peerPreambleBytes) throws IOException {
+        return perform(connection, local, peerPreambleBytes, 0);
     }
 
     /**
      * @param peerPreambleBytes bytes already queued from peer before Connect (from RFCOMM peek).
      *                          If &gt; 0, read peer {@code Connect} before writing local (OPW3 OOBE).
+     * @param oobeWaitPeerMs when preamble empty, wait up to this long for watch-originated Connect
+     *                       before writing local (OOBE WatchConnectionStep).
      */
     public static Connect perform(WearableConnection connection, LocalIdentity local,
-            int peerPreambleBytes) throws IOException {
+            int peerPreambleBytes, int oobeWaitPeerMs) throws IOException {
         String address = connection.getRemoteAddress();
-        final boolean peerFirst = peerPreambleBytes > 0;
+        int preamble = peerPreambleBytes;
+        if (preamble <= 0 && oobeWaitPeerMs > 0) {
+            WearHandshakeDiagnostics.stage(address, "oobe_wait_peer_connect",
+                    "max_ms=" + oobeWaitPeerMs);
+            Connect early = connection.tryReadPeerConnectWithin(oobeWaitPeerMs);
+            if (early != null) {
+                preamble = 1;
+                WearHandshakeDiagnostics.stage(address, "oobe_wait_peer_connect",
+                        "peer_connect_received_before_local_write");
+                writeLocalConnect(connection, local, address);
+                return early;
+            }
+            WearHandshakeDiagnostics.stage(address, "oobe_wait_peer_connect",
+                    "timeout local_write_next");
+        }
+        final boolean peerFirst = preamble > 0;
         if (peerFirst) {
             WearHandshakeDiagnostics.stage(address, "peer_first_connect",
-                    "preamble_bytes=" + peerPreambleBytes + " local_node=" + local.nodeId);
+                    "preamble_bytes=" + preamble + " local_node=" + local.nodeId);
             long readStart = System.currentTimeMillis();
             try {
                 Connect peer = readAndValidatePeerConnect(connection, local);
@@ -95,7 +117,8 @@ public class ConnectHandshake {
     private static void writeLocalConnect(WearableConnection connection, LocalIdentity local,
             String address) throws IOException {
         WearHandshakeDiagnostics.stage(address, "write_local_connect",
-                "local_node=" + local.nodeId + " peer_version=" + PEER_VERSION);
+                "local_node=" + local.nodeId + " peer_version=" + PEER_VERSION
+                        + " package=" + local.packageName);
         try {
             Connect outbound = build(local);
             RootMessage root = new RootMessage.Builder().connect(outbound).build();
@@ -156,6 +179,11 @@ public class ConnectHandshake {
         }
 
         return cb.build();
+    }
+
+    public static Connect readValidatedPeerConnect(WearableConnection connection,
+            LocalIdentity local) throws IOException {
+        return readAndValidatePeerConnect(connection, local);
     }
 
     private static Connect readAndValidatePeerConnect(
