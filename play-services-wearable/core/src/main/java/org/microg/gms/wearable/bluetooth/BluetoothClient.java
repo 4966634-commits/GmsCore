@@ -130,6 +130,7 @@ public class BluetoothClient implements Closeable {
             return;
         }
         WearDiagnostics.info("rfcomm_bonded_watch address=" + address);
+        WearOobeRfcommPrep.schedule(context, address, "bt_bonded");
         wearableImpl.ensureOutboundSecureRfcomm(address,
                 wearableImpl.getLastWearCompanionPackage(), "bt_bonded");
         onAclConnected(device);

@@ -130,7 +130,8 @@ public final class WearDiagnosticsExporter {
                 + "peer_first_connect handshake_inbound connect_inbound handshake_local_identity "
                 + "rfcomm_open_ok secure_sdp rfcomm_outbound_deferred_oobe "
                 + "rfcomm_outbound_defer_wait rfcomm_outbound_defer_cleared "
-                + "heytap_rfcomm_probe rfcomm_wear_uuid_not_advertised "
+                + "heytap_rfcomm_probe rfcomm_wear_uuid_not_advertised oobe_rfcomm_prep "
+                + "wear_service_foreground_started "
                 + "rfcomm_inbound_server_listen rfcomm_fast_close rfcomm_socket_eof "
                 + "peer_appkey_mapped\n");
         sb.append("pairing_playbook: play-services-wearable/core/PAIRING-OWNER-CAPTURE.md\n");
@@ -152,6 +153,7 @@ public final class WearDiagnosticsExporter {
         }
 
         appendConfigurationsFromDb(sb, app);
+        appendConfigAddressBondState(sb, app);
         appendBondedBluetooth(sb, app);
         appendCompanionPackages(sb, app);
         appendAppKeysFromDb(sb, app);
@@ -210,6 +212,43 @@ public final class WearDiagnosticsExporter {
                         .append(" connected=").append(cfg.connected)
                         .append(" pkg=").append(cfg.packageName)
                         .append('\n');
+            }
+        } finally {
+            db.close();
+        }
+        sb.append('\n');
+    }
+
+    private static void appendConfigAddressBondState(StringBuilder sb, Context app) {
+        sb.append("--- Config watch addresses (bond at export time) ---\n");
+        if (ContextCompat.checkSelfPermission(app, Manifest.permission.BLUETOOTH_CONNECT)
+                != PackageManager.PERMISSION_GRANTED) {
+            sb.append("(BLUETOOTH_CONNECT not granted)\n\n");
+            return;
+        }
+        BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
+        if (adapter == null) {
+            sb.append("(no Bluetooth adapter)\n\n");
+            return;
+        }
+        ConfigurationDatabaseHelper db = new ConfigurationDatabaseHelper(app);
+        try {
+            java.util.HashSet<String> seen = new java.util.HashSet<>();
+            for (ConnectionConfiguration cfg : db.getAllConfigurations()) {
+                if (TextUtils.isEmpty(cfg.address) || !seen.add(cfg.address.toUpperCase(Locale.ROOT))) {
+                    continue;
+                }
+                try {
+                    BluetoothDevice device = adapter.getRemoteDevice(cfg.address);
+                    sb.append("config_addr=").append(cfg.address)
+                            .append(" bond_state=").append(device.getBondState())
+                            .append(" name=").append(device.getName())
+                            .append(" wear_uuid_advertised=")
+                            .append(WearableBtUuid.hasWearServiceUuid(device))
+                            .append('\n');
+                } catch (IllegalArgumentException e) {
+                    sb.append("config_addr=").append(cfg.address).append(" (invalid)\n");
+                }
             }
         } finally {
             db.close();

@@ -31,6 +31,15 @@ adb logcat -v time -s WearDiag:I *:S | grep -E 'heytap_rfcomm_probe|rfcomm_wear_
 
 Paste lines: `heytap_rfcomm_probe_connected`, `heytap_rfcomm_probe_read … hex=`.
 
+## Bond-aware OOBE (`d5fc64c68+`)
+
+- `heytap_rfcomm_probe` runs only when **`BOND_BONDED`** and outbound `connect()` or **`oobe_rfcomm_prep`** after `putConfig` / `bt_bonded`.
+- Export `@ bond_state!=12` → lista bonded pusta, ale adres zegarka może być w **Connection configurations** — patrz sekcja `Config watch addresses`.
+
+## Trigger „Wear service” on watch
+
+microG **cannot** start OPW3 Google WearableBt from the phone by an ioctl-style API. That stack is either brought up by **watch firmware + HeyTap accessory (OHealth)** or by exposing `5e8945b0` in SDP after setup. Phone-side GMS job: **local IWearableService** + RFCOMM when UUID exists; HeyTap stays in OHealth.
+
 ## Not in scope (without stock path proof)
 
 - Emulating full `com.heytap.accessory` inside GMS.

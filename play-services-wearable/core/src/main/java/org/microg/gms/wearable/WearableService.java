@@ -17,8 +17,10 @@
 package org.microg.gms.wearable;
 
 import android.Manifest;
+import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.content.pm.ServiceInfo;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -31,6 +33,8 @@ import android.os.RemoteException;
 import android.util.Log;
 
 import androidx.annotation.RequiresPermission;
+import androidx.core.app.NotificationCompat;
+import androidx.core.content.ContextCompat;
 
 import com.google.android.gms.common.Feature;
 import com.google.android.gms.common.api.CommonStatusCodes;
@@ -100,6 +104,7 @@ public class WearableService extends BaseService {
     private Handler initHandler;
 
     private static final String CHANNEL_ID = "wearable_service";
+    private static final int FOREGROUND_NOTIFICATION_ID = 9426;
 
     public WearableService() {
         super("GmsWearSvc", GmsService.WEAR);
@@ -117,8 +122,12 @@ public class WearableService extends BaseService {
         Intent intent = new Intent(app, WearableService.class);
         intent.setComponent(new ComponentName(app, WearableService.class));
         try {
-            app.startService(intent);
-            WearableServiceInitStatus.noteWarmupStep("startService_ok");
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                ContextCompat.startForegroundService(app, intent);
+            } else {
+                app.startService(intent);
+            }
+            WearableServiceInitStatus.noteWarmupStep("startForegroundService_ok");
         } catch (Exception e) {
             WearableServiceInitStatus.setLastError("startService: " + e.getMessage());
         }
@@ -185,6 +194,7 @@ public class WearableService extends BaseService {
         WearableServiceInitStatus.onServiceCreateBegin();
         WearDiagnostics.ensureInitialized(this);
         createNotificationChannel();
+        startWearableForeground();
         initThread = new HandlerThread("WearableServiceInit");
         initThread.start();
         initHandler = new Handler(initThread.getLooper());
@@ -216,6 +226,24 @@ public class WearableService extends BaseService {
             NotificationManager nm = getSystemService(NotificationManager.class);
             nm.createNotificationChannel(channel);
         }
+    }
+
+    private void startWearableForeground() {
+        Notification notification = new NotificationCompat.Builder(this, CHANNEL_ID)
+                .setContentTitle("microG Wearable")
+                .setContentText("Watch connection active")
+                .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
+                .setOngoing(true)
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setCategory(NotificationCompat.CATEGORY_SERVICE)
+                .build();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(FOREGROUND_NOTIFICATION_ID, notification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);
+        } else {
+            startForeground(FOREGROUND_NOTIFICATION_ID, notification);
+        }
+        WearDiagnostics.info("wear_service_foreground_started");
     }
 
     @RequiresPermission(Manifest.permission.BLUETOOTH_SCAN)

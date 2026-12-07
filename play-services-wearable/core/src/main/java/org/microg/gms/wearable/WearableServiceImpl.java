@@ -54,6 +54,7 @@ import com.google.android.gms.wearable.WearableStatusCodes;
 import com.google.android.gms.wearable.internal.*;
 
 import org.microg.gms.profile.Build;
+import org.microg.gms.wearable.bluetooth.WearOobeRfcommPrep;
 import org.microg.gms.wearable.diag.WearDiagnostics;
 import org.microg.gms.wearable.WearableService;
 import org.microg.gms.wearable.channel.ChannelManager;
@@ -212,6 +213,10 @@ public class WearableServiceImpl extends IWearableService.Stub {
             try {
                 WearableService.ensureInitialized(context, 15_000);
                 wearable.createConnection(config);
+                if (config.address != null
+                        && (config.type == WearableImpl.TYPE_BLUETOOTH_RFCOMM || config.type == 5)) {
+                    WearOobeRfcommPrep.schedule(context, config.address, "api_putConfig");
+                }
                 if (config.role == WearableImpl.ROLE_CLIENT
                         && (config.type == WearableImpl.TYPE_BLUETOOTH_RFCOMM || config.type == 5)
                         && config.address != null && config.peerNodeId == null) {

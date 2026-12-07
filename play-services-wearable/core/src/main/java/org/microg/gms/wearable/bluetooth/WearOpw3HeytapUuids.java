@@ -35,4 +35,21 @@ public final class WearOpw3HeytapUuids {
         if (name == null) return false;
         return name.toLowerCase(Locale.ROOT).contains("oneplus watch");
     }
+
+    /** Bonded OPW3 / HeyTap-SDP watch eligible for read-only RFCOMM probe. */
+    public static boolean shouldRunHeytapProbe(BluetoothDevice device) {
+        if (device == null) return false;
+        if (looksLikeOpw3(device)) return true;
+        android.os.ParcelUuid[] uuids = device.getUuids();
+        if (uuids == null) return false;
+        for (android.os.ParcelUuid parcel : uuids) {
+            if (parcel == null) continue;
+            UUID u = parcel.getUuid();
+            if (u == null) continue;
+            for (UUID known : PROBE_ORDER) {
+                if (known.equals(u)) return true;
+            }
+        }
+        return false;
+    }
 }

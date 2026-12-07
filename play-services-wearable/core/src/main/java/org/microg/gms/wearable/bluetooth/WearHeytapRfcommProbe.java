@@ -14,7 +14,7 @@ import org.microg.gms.wearable.diag.WearDiagnostics;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Read-only RFCOMM probes on OPW3 HeyTap SDP UUIDs (not Google Wear framing).
@@ -22,17 +22,24 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * {@link WearableBtUuid#SERVICE}.
  */
 public final class WearHeytapRfcommProbe {
-    private static final AtomicBoolean PROBED = new AtomicBoolean(false);
+    private static final ConcurrentHashMap<String, Boolean> PROBED_BY_ADDRESS =
+            new ConcurrentHashMap<>();
     private static final int READ_MS = 400;
     private static final int MAX_BYTES = 48;
 
     private WearHeytapRfcommProbe() {}
 
     public static void runOnceIfNeeded(BluetoothDevice device) {
-        if (device == null || !WearOpw3HeytapUuids.looksLikeOpw3(device)) return;
+        if (device == null || !WearOpw3HeytapUuids.shouldRunHeytapProbe(device)) return;
         if (WearableBtUuid.hasWearServiceUuid(device)) return;
-        if (!PROBED.compareAndSet(false, true)) return;
         String address = device.getAddress();
+        int bond = device.getBondState();
+        if (bond != BluetoothDevice.BOND_BONDED) {
+            WearDiagnostics.info("heytap_rfcomm_probe_skip address=" + address
+                    + " bond_state=" + bond);
+            return;
+        }
+        if (PROBED_BY_ADDRESS.putIfAbsent(address, Boolean.TRUE) != null) return;
         WearDiagnostics.info("heytap_rfcomm_probe_begin address=" + address
                 + " wear_uuid_advertised=false");
         for (UUID uuid : WearOpw3HeytapUuids.PROBE_ORDER) {
