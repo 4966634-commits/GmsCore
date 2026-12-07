@@ -11,6 +11,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 
+import org.microg.gms.wearable.bluetooth.WearRfcommReconnectPrefs;
+import org.microg.gms.wearable.bluetooth.WearableBtUuid;
+
 /** Logs ACL connect/disconnect during Wear RFCOMM experiments (debug). */
 public final class WearRfcommAclMonitor {
     private static volatile boolean registered;
@@ -38,6 +41,10 @@ public final class WearRfcommAclMonitor {
                     long since = WearRfcommTiming.msSinceOutboundConnect(address);
                     WearDiagnostics.info("acl_event action=" + action + " address=" + address
                             + " bond_state=" + bond + " rfcomm_since_connect_ms=" + since);
+                    if (BluetoothDevice.ACTION_ACL_DISCONNECTED.equals(action)
+                            && WearableBtUuid.shouldAttemptWearRfcomm(device)) {
+                        WearRfcommReconnectPrefs.markPreferInsecureAfterTransportFailure(address);
+                    }
                 }
             }, filter);
             registered = true;

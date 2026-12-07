@@ -55,7 +55,6 @@ import org.microg.gms.wearable.proto.Request;
 import org.microg.gms.wearable.proto.RootMessage;
 import org.microg.gms.wearable.proto.SetAsset;
 import org.microg.gms.wearable.proto.SetDataItem;
-import org.microg.gms.wearable.diag.WearDiagnostics;
 import org.microg.gms.wearable.diag.WearRootMessageLog;
 import org.microg.gms.wearable.proto.SyncStart;
 import org.microg.gms.wearable.proto.SyncTableEntry;
@@ -378,8 +377,15 @@ public class MessageHandler extends ServerMessageListener {
         final Request request = transport.normalizeInbound(peerNodeId, rawRequest);
 
         final String path = request.path;
-        final String packageName = request.packageName;
+        String resolvedPackage = request.packageName;
         final String sourceNodeId = TextUtils.isEmpty(request.sourceNodeId) ? peerNodeId : request.sourceNodeId;
+
+        if (!TextUtils.isEmpty(resolvedPackage) && request.signatureDigest != null) {
+            AppKey resolved = wearable.resolvePeerAppKey(sourceNodeId,
+                    new AppKey(resolvedPackage, request.signatureDigest));
+            resolvedPackage = resolved.packageName;
+        }
+        final String packageName = resolvedPackage;
 
         if (peerNodeId != null && !wearable.isPackageAllowedForNode(peerNodeId, packageName)) {
             WearDiagnostics.logDataItemBlocked("rpc_package_denied", packageName, peerNodeId, path);
@@ -674,6 +680,8 @@ public class MessageHandler extends ServerMessageListener {
         WearableMediaBridge.logUnknownWatchMediaKeyIfNeeded(sourceNodeId, record.packageName,
                 record.signatureDigest);
 
+        logOhealthSetupDataIfNeeded(sourceNodeId, record);
+
         record = wearable.putDataItem(record);
 
         if (record.assetsAreReady) {
@@ -781,6 +789,20 @@ public class MessageHandler extends ServerMessageListener {
             file.delete();
             wearable.getAssetFetcher().onAssetFetchFailed(finalPieceDigest);
         }
+    }
+
+    private static void logOhealthSetupDataIfNeeded(String sourceNodeId, DataItemRecord record) {
+        if (record == null || record.dataItem == null) return;
+        String path = record.dataItem.path;
+        if (path == null) return;
+        String lower = path.toLowerCase();
+        if (!lower.contains("setup") && !lower.contains("setupwizard") && !lower.contains("watchface")
+                && !lower.contains("device") && !lower.contains("oem")) {
+            return;
+        }
+        int dataLen = record.dataItem.data != null ? record.dataItem.data.length : 0;
+        WearDiagnostics.info("ohealth_data_in peer=" + sourceNodeId + " pkg=" + record.packageName
+                + " path=" + path + " bytes=" + dataLen);
     }
 
     public void sendMessageReceived(String packageName, MessageEventParcelable messageEvent) {

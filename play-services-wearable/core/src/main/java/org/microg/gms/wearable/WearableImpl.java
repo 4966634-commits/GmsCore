@@ -373,24 +373,37 @@ public class WearableImpl {
      */
     public AppKey resolvePeerAppKey(String sourceNodeId, AppKey rawKey) {
         if (rawKey == null) return null;
-        AppKey key = rawKey;
-        if (trustedPeersService != null) {
-            AppKey fromTrust = trustedPeersService.resolveAppKey(sourceNodeId, key);
-            if (!fromTrust.equals(key)) {
-                return fromTrust;
+        try {
+            AppKey key = rawKey;
+            if (trustedPeersService != null) {
+                AppKey fromTrust = trustedPeersService.resolveAppKey(sourceNodeId, key);
+                if (!fromTrust.equals(key)) {
+                    return fromTrust;
+                }
             }
+            AppKey before = key;
+            key = peerSignatureMatcher.resolvePeerAppKey(sourceNodeId, key);
+            if (!key.equals(before)) {
+                WearDiagnostics.logAppKeyMapped(before.packageName, key.packageName,
+                        key.signatureDigest != null ? key.signatureDigest : "", sourceNodeId);
+            } else if (!peerSignatureMatcher.matchesInstalled(key.packageName,
+                    key.signatureDigest != null ? key.signatureDigest : "")) {
+                if (!WearCompanionPeerCerts.isKnownWatchPeerSha1(before.packageName,
+                        before.signatureDigest)) {
+                    WearDiagnostics.logPeerSignatureIssue(context, "unknown_peer_appkey",
+                            before.packageName, before.signatureDigest, sourceNodeId,
+                            displayNameForNode(sourceNodeId));
+                } else {
+                    WearDiagnostics.info("peer_appkey_unmapped_stock_digest pkg=" + before.packageName
+                            + " peer_sha1=" + before.signatureDigest + " node_id=" + sourceNodeId
+                            + " (package missing on phone?)");
+                }
+            }
+            return key;
+        } catch (Throwable t) {
+            WearDiagnostics.logException("resolvePeerAppKey", t);
+            return rawKey;
         }
-        AppKey before = key;
-        key = peerSignatureMatcher.resolvePeerAppKey(sourceNodeId, key);
-        if (!key.equals(before)) {
-            WearDiagnostics.logAppKeyMapped(before.packageName, key.packageName,
-                    key.signatureDigest != null ? key.signatureDigest : "", sourceNodeId);
-        } else if (!peerSignatureMatcher.matchesInstalled(key.packageName,
-                key.signatureDigest != null ? key.signatureDigest : "")) {
-            WearDiagnostics.logPeerSignatureIssue(context, "unknown_peer_appkey", before.packageName,
-                    before.signatureDigest, sourceNodeId, displayNameForNode(sourceNodeId));
-        }
-        return key;
     }
 
     private String displayNameForNode(String nodeId) {
@@ -412,6 +425,37 @@ public class WearableImpl {
         if (!isHeytapCompanionPackage(companionPackage)) return;
         lastWearCompanionPackage = companionPackage;
         ensureOutboundSecureRfcommToBondedWatches("heytap_watch_capability");
+    }
+
+    /**
+     * OHealth queries {@link #HEYTAP_WATCH_CAPABILITY} before the watch has published capability
+     * data items; merge live RFCOMM peer node ids so the companion sees a reachable watch.
+     */
+    public Set<String> augmentCapabilityNodes(String capability, String companionPackage,
+            Set<String> fromDataLayer) {
+        try {
+            Set<String> nodes = new HashSet<>(
+                    fromDataLayer != null ? fromDataLayer : Collections.<String>emptySet());
+            if (!HEYTAP_WATCH_CAPABILITY.equals(capability)
+                    || !isHeytapCompanionPackage(companionPackage)) {
+                return nodes;
+            }
+            for (String peerId : new ArrayList<>(activeConnections.keySet())) {
+                if (!TextUtils.isEmpty(peerId)) {
+                    nodes.add(peerId);
+                }
+            }
+            if (!nodes.isEmpty()) {
+                int layerCount = fromDataLayer != null ? fromDataLayer.size() : 0;
+                WearDiagnostics.info("heytap_capability_nodes data_layer=" + layerCount
+                        + " augmented=" + nodes.size() + " active_rfcomm="
+                        + activeConnections.size());
+            }
+            return nodes;
+        } catch (Throwable t) {
+            WearDiagnostics.logException("augmentCapabilityNodes", t);
+            return fromDataLayer != null ? new HashSet<>(fromDataLayer) : new HashSet<String>();
+        }
     }
 
     private static boolean isHeytapCompanionPackage(String packageName) {
@@ -498,6 +542,7 @@ public class WearableImpl {
             if (!existing.enabled) {
                 enableConnection(existing.name);
             }
+            ensureClientConnectionConfiguration(watchAddress, companionPackage, reason);
             return;
         }
         String pkg = companionPackage != null ? companionPackage : context.getPackageName();
@@ -509,6 +554,36 @@ public class WearableImpl {
                 + watchAddress + " package=" + pkg);
         createConnection(server);
         enableConnection(server.name);
+        ensureClientConnectionConfiguration(watchAddress, companionPackage, reason);
+    }
+
+    /**
+     * ROLE_CLIENT config (name = watch MAC) — required for phone-initiated RFCOMM; independent of
+     * ROLE_SERVER {@code name=server} on the same bonded address.
+     */
+    @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
+    public ConnectionConfiguration ensureClientConnectionConfiguration(String address,
+            String companionPackage, String reason) {
+        if (TextUtils.isEmpty(address)) return null;
+        ConnectionConfiguration config = getConfigurationByAddressAndRole(address, ROLE_CLIENT);
+        if (config != null) {
+            return config;
+        }
+        String pkg = companionPackage != null ? companionPackage : context.getPackageName();
+        config = new ConnectionConfiguration(
+                address, address, TYPE_BLUETOOTH_RFCOMM, ROLE_CLIENT, true,
+                false, null, true, null, pkg, 0, null, false, true, null,
+                true, null, 0, 0);
+        ConnectionConfiguration server = getConfigurationByAddressAndRole(address, ROLE_SERVER);
+        if (server != null) {
+            config.peerNodeId = server.peerNodeId;
+            config.connected = server.connected;
+            config.nodeId = server.nodeId;
+        }
+        WearDiagnostics.info("pairing_auto_client_config reason=" + reason + " address=" + address
+                + " package=" + pkg);
+        createConnection(config);
+        return config;
     }
 
     @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
@@ -522,17 +597,11 @@ public class WearableImpl {
             return;
         }
         networkHandler.post(() -> {
-            ConnectionConfiguration config = getConfigurationByAddress(address);
+            ConnectionConfiguration config = ensureClientConnectionConfiguration(
+                    address, companionPackage, reason);
             if (config == null) {
-                String pkg = companionPackage != null ? companionPackage : context.getPackageName();
-                config = new ConnectionConfiguration(
-                        address, address, TYPE_BLUETOOTH_RFCOMM, ROLE_CLIENT, true,
-                        false, null, true, null, pkg, 0, null, false, true, null,
-                        true, null, 0, 0);
-                createConnection(config);
-            } else if (config.role != ROLE_CLIENT) {
                 WearDiagnostics.info("rfcomm_outbound_skip address=" + address
-                        + " role=" + config.role + " (need ROLE_CLIENT)");
+                        + " reason=no_client_config");
                 return;
             }
             if (bluetoothClient == null) {
@@ -542,6 +611,7 @@ public class WearableImpl {
                 config.enabled = true;
                 updateConfiguration(config);
             }
+            enableConnection(config.name);
             bluetoothClient.addConfig(config);
         });
     }
@@ -727,15 +797,38 @@ public class WearableImpl {
         return null;
     }
 
+    /**
+     * First config row for this bonded address (any role). Prefer
+     * {@link #getConfigurationByAddressAndRole(String, int)} when role matters.
+     */
     public synchronized ConnectionConfiguration getConfigurationByAddress(String address) {
-        if (configurations == null) {
-            configurations = configDatabase.getAllConfigurations();
+        if (address == null) return null;
+        for (ConnectionConfiguration c : getConfigurations()) {
+            if (address.equalsIgnoreCase(c.address)) {
+                return c;
+            }
         }
+        return null;
+    }
 
-        for (ConnectionConfiguration configuration : configurations) {
-            if (configuration.address.equals(address)) return configuration;
+    public synchronized ConnectionConfiguration getConfigurationByAddressAndRole(String address,
+            int role) {
+        if (address == null) return null;
+        for (ConnectionConfiguration c : getConfigurations()) {
+            if (address.equalsIgnoreCase(c.address) && c.role == role) {
+                return c;
+            }
         }
+        return null;
+    }
 
+    private synchronized ConnectionConfiguration findConfigurationByAddressAnyRole(String address) {
+        if (address == null) return null;
+        for (ConnectionConfiguration c : getConfigurations()) {
+            if (address.equalsIgnoreCase(c.address)) {
+                return c;
+            }
+        }
         return null;
     }
 
@@ -948,9 +1041,9 @@ public class WearableImpl {
                     record.packageName, record.signatureDigest);
             SetDataItem item = record.toSetDataItemWithWireDigest(wireSha1);
             activeConnections.get(nodeId).writeMessage(new RootMessage.Builder().setDataItem(item).build());
-        } catch (Exception e) {
-            Log.w(TAG, e);
-            closeConnection(nodeId);
+        } catch (Throwable t) {
+            WearDiagnostics.logException("syncRecordToPeer node=" + nodeId + " path="
+                    + (record.dataItem != null ? record.dataItem.path : ""), t);
             return false;
         }
         return true;
@@ -1045,11 +1138,13 @@ public class WearableImpl {
     }
 
     public void onConnectReceived(WearableConnection connection, String nodeId, Connect connect) {
+        List<ConnectionConfiguration> connectedConfigs = new ArrayList<>();
         for (ConnectionConfiguration config : getConfigurations()) {
             if ((config.nodeId != null && config.nodeId.equals(nodeId))
                     || (config.nodeId == null && connect.id.equals(config.peerNodeId))) {
                 config.peerNodeId = connect.id;
                 config.connected = true;
+                connectedConfigs.add(config);
             }
         }
 
@@ -1069,10 +1164,16 @@ public class WearableImpl {
                                 + " addr=" + remoteAddr + " peer=" + connect.id);
                         c.peerNodeId = connect.id;
                         c.connected = true;
+                        connectedConfigs.add(c);
                         break;
                     }
                 }
             }
+        }
+        for (ConnectionConfiguration c : connectedConfigs) {
+            updateConfiguration(c);
+            WearDiagnostics.info("connection_marked_connected peer=" + connect.id
+                    + " name=" + c.name + " address=" + c.address);
         }
 
         Log.d(TAG, "Adding connection to list of open connections: " + connection
@@ -1118,6 +1219,17 @@ public class WearableImpl {
                 Log.i(TAG, "onConnectReceived: evicting stale connection" + staleId
                         + " for address " + btAddress + " superseded by " + connect.id);
                 closeConnection(staleId);
+            }
+        }
+
+        for (ConnectionConfiguration c : getConfigurations()) {
+            if (connect.id.equals(c.peerNodeId) && isHeytapCompanionPackage(c.packageName)) {
+                lastWearCompanionPackage = c.packageName;
+                break;
+            }
+            if (btAddress != null && btAddress.equalsIgnoreCase(c.address)
+                    && isHeytapCompanionPackage(c.packageName)) {
+                lastWearCompanionPackage = c.packageName;
             }
         }
 
@@ -1197,6 +1309,24 @@ public class WearableImpl {
 
     public Set<String> getConnectedPeerNodeIds() {
         return new HashSet<>(peerTransports.keySet());
+    }
+
+    /**
+     * Node metadata for capability APIs — must mark active RFCOMM peers as {@code isNearby=true}
+     * so companion apps (OHealth) treat the watch as connected for UI / watch-face flows.
+     */
+    public NodeParcelable nodeParcelableForCapability(String nodeId, String displayName) {
+        if (nodeId == null) {
+            return new NodeParcelable("", displayName != null ? displayName : "", 0, false);
+        }
+        for (NodeParcelable n : getConnectedNodesParcelableList()) {
+            if (nodeId.equals(n.getId())) {
+                return n;
+            }
+        }
+        boolean nearby = activeConnections.containsKey(nodeId);
+        String name = displayName != null ? displayName : nodeId;
+        return new NodeParcelable(nodeId, name, 0, nearby);
     }
 
     public List<NodeParcelable> getConnectedNodesParcelableList() {
@@ -1426,6 +1556,16 @@ public class WearableImpl {
     public void onPeerConnected(NodeParcelable node) {
         Log.d(TAG, "onPeerConnected: " + node);
         WearDiagnostics.peerConnected(node.getId(), node.getDisplayName());
+        if (lastWearCompanionPackage != null) {
+            try {
+                Set<String> heytap = augmentCapabilityNodes(HEYTAP_WATCH_CAPABILITY,
+                        lastWearCompanionPackage, Collections.emptySet());
+                WearDiagnostics.info("peer_connected_heytap_capability peer=" + node.getId()
+                        + " augmented_nodes=" + heytap.size());
+            } catch (Throwable t) {
+                WearDiagnostics.logException("peer_connected_heytap_capability", t);
+            }
+        }
         Uri uri = new Uri.Builder().scheme("wear").authority(node.getId()).build();
         Intent intent = new Intent("com.google.android.gms.wearable.NODE_CHANGED", uri);
         invokeListeners(intent, listener -> listener.onPeerConnected(node));
@@ -1735,9 +1875,13 @@ public class WearableImpl {
             getConfigurations();
         }
 
-        ConnectionConfiguration existing = getConfigurationByAddress(config.address);
+        ConnectionConfiguration existing = getConfigurationByName(config.name);
+        if (existing == null && config.address != null) {
+            existing = getConfigurationByAddressAndRole(config.address, config.role);
+        }
         if (existing != null) {
-            Log.d(TAG, "Config already exists for address " + config.address + ", updating");
+            Log.d(TAG, "Config already exists name=" + config.name + " role=" + config.role
+                    + " address=" + config.address + ", updating");
 
             if (config.peerNodeId == null && existing.peerNodeId != null)
                 config.peerNodeId = existing.peerNodeId;
@@ -1753,8 +1897,7 @@ public class WearableImpl {
 
             if (configurations != null) {
                 for (int i = 0; i < configurations.length; i++) {
-                    if (config.address != null
-                            && config.address.equalsIgnoreCase(configurations[i].address)) {
+                    if (config.name != null && config.name.equals(configurations[i].name)) {
                         configurations[i] = config;
                         break;
                     }
@@ -1772,6 +1915,13 @@ public class WearableImpl {
 //            configDatabase.putConfiguration(existing);
 //            configurationsUpdated = true;
             return;
+        }
+
+        ConnectionConfiguration sibling = findConfigurationByAddressAnyRole(config.address);
+        if (sibling != null) {
+            if (config.peerNodeId == null) config.peerNodeId = sibling.peerNodeId;
+            if (config.nodeId == null) config.nodeId = sibling.nodeId;
+            if (!config.connected && sibling.connected) config.connected = sibling.connected;
         }
 
         Log.d(TAG, "putConfig[new]: " + config);

@@ -152,8 +152,14 @@ public class BluetoothConnectionThread extends Thread implements Closeable {
 
                 } catch (IOException e) {
                     Log.w(TAG, "Connection failed: " + e.getMessage());
+                    String err = e.getMessage() != null ? e.getMessage() : "";
+                    if (err.contains("read failed") || err.contains("handshake")
+                            || err.contains("closed") || err.contains("timeout")) {
+                        WearRfcommReconnectPrefs.markPreferInsecureAfterTransportFailure(
+                                config.address);
+                    }
                     WearDiagnostics.info("rfcomm_outbound_failed address=" + config.address
-                            + " error=" + e.getMessage());
+                            + " error=" + err);
                 } catch (InterruptedException e) {
                     Log.d(TAG, "Connection interrupted");
                     if (!running.get()) break;
@@ -218,7 +224,8 @@ public class BluetoothConnectionThread extends Thread implements Closeable {
             btAdapter.cancelDiscovery();
         }
 
-        WearBluetoothRfcomm.OpenResult open = WearBluetoothRfcomm.open(btDevice, WEAR_BT_UUID);
+        boolean secureFirst = !WearRfcommReconnectPrefs.preferInsecureOpenFirst(config.address);
+        WearBluetoothRfcomm.OpenResult open = WearBluetoothRfcomm.open(btDevice, WEAR_BT_UUID, secureFirst);
         socket = open.socket;
         connectSocketWithTimeout(socket);
 

@@ -207,9 +207,22 @@ public class WearableServiceImpl extends IWearableService.Stub {
                 + " role=" + config.role + " type=" + config.type + " address=" + config.address
                 + " migrating=" + config.migrating);
         postMain(callbacks, () -> {
-            wearable.createConnection(config);
-            wearable.enableConnection(config.name);
-            callbacks.onStatus(Status.SUCCESS);
+            try {
+                wearable.createConnection(config);
+                wearable.enableConnection(config.name);
+                if (config.role == WearableImpl.ROLE_SERVER
+                        && (config.type == WearableImpl.TYPE_BLUETOOTH_RFCOMM || config.type == 5)
+                        && config.address != null) {
+                    wearable.ensureClientConnectionConfiguration(config.address, packageName,
+                            "api_putConfig_server");
+                    wearable.ensureOutboundSecureRfcomm(config.address, packageName,
+                            "api_putConfig_server");
+                }
+                callbacks.onStatus(Status.SUCCESS);
+            } catch (Throwable t) {
+                WearDiagnostics.logException("api_putConfig", t);
+                callbacks.onStatus(new Status(CommonStatusCodes.ERROR));
+            }
         });
     }
 
@@ -301,6 +314,11 @@ public class WearableServiceImpl extends IWearableService.Stub {
     @Override
     public void updateConfig(IWearableCallbacks callbacks, ConnectionConfiguration config) throws RemoteException {
         Log.d(TAG, "updateConfig: " + config);
+        WearDiagnostics.info("api_updateConfig caller=" + packageName
+                + " address=" + (config != null ? config.address : "")
+                + " connected=" + (config != null && config.connected)
+                + " peerNodeId=" + (config != null ? config.peerNodeId : "")
+                + " dataItemSyncEnabled=" + (config != null && config.dataItemSyncEnabled));
 
         postMain(callbacks, () -> {
             try {
@@ -310,10 +328,15 @@ public class WearableServiceImpl extends IWearableService.Stub {
                     return;
                 }
 
-                ConnectionConfiguration existing = wearable.getConfigurationByAddress(config.address);
+                ConnectionConfiguration existing = wearable.getConfigurationByName(config.name);
+                if (existing == null) {
+                    existing = wearable.getConfigurationByAddressAndRole(
+                            config.address, config.role);
+                }
 
                 if (existing == null) {
-                    Log.w(TAG, "updateConfig: no existing config for address " + config.address);
+                    Log.w(TAG, "updateConfig: no existing config for address " + config.address
+                            + " role=" + config.role);
                     callbacks.onStatus(new Status(CommonStatusCodes.ERROR));
                     return;
                 }
@@ -1659,7 +1682,8 @@ public class WearableServiceImpl extends IWearableService.Stub {
             try {
                 wearable.onCompanionWearCapabilityRequest(capability, packageName);
                 List<NodeParcelable> nodes = new ArrayList<>();
-                Set<String> nodeIds = capabilities.getNodesForCapability(capability);
+                Set<String> nodeIds = wearable.augmentCapabilityNodes(capability, packageName,
+                        capabilities.getNodesForCapability(capability));
                 final Set<String> reachable = reachableNodeIds();
 
                 for (String nodeId : nodeIds) {
@@ -1667,14 +1691,18 @@ public class WearableServiceImpl extends IWearableService.Stub {
                         ConnectionConfiguration cc = wearable.getConfigurationByNodeId(nodeId);
                         if (cc == null) cc = wearable.getConfigurationByPeerNodeId(nodeId);
                         String dispName = (cc != null && cc.name != null) ? cc.name : nodeId;
-                        nodes.add(new NodeParcelable(nodeId, dispName));
+                        nodes.add(wearable.nodeParcelableForCapability(nodeId, dispName));
                     }
                 }
 
                 CapabilityInfoParcelable capabilityInfo = new CapabilityInfoParcelable(capability, nodes);
+                WearDiagnostics.info("api_getConnectedCapability caller=" + packageName
+                        + " capability=" + capability + " filter=" + nodeFilter
+                        + " nodes=" + nodes.size() + describeCapabilityNodes(nodes));
                 callbacks.onGetCapabilityResponse(new GetCapabilityResponse(0, capabilityInfo));
             } catch (Exception e) {
                 Log.e(TAG, "getConnectedCapability failed", e);
+                WearDiagnostics.logException("api_getConnectedCapability", e);
                 callbacks.onGetCapabilityResponse(new GetCapabilityResponse(13, null));
             }
         });
@@ -1712,7 +1740,7 @@ public class WearableServiceImpl extends IWearableService.Stub {
                                             ConnectionConfiguration cc = wearable.getConfigurationByNodeId(nodeId);
                                             if (cc == null) cc = wearable.getConfigurationByPeerNodeId(nodeId);
                                             String dispName = (cc != null && cc.name != null) ? cc.name : nodeId;
-                                            nodes.add(new NodeParcelable(nodeId, dispName));
+                                            nodes.add(wearable.nodeParcelableForCapability(nodeId, dispName));
                                         }
                                     }
 
@@ -2589,5 +2617,16 @@ public class WearableServiceImpl extends IWearableService.Stub {
 
     public interface RemoteExceptionRunnable {
         void run() throws RemoteException;
+    }
+
+    private static String describeCapabilityNodes(List<NodeParcelable> nodes) {
+        if (nodes == null || nodes.isEmpty()) return "";
+        StringBuilder sb = new StringBuilder(" [");
+        for (int i = 0; i < nodes.size(); i++) {
+            NodeParcelable n = nodes.get(i);
+            if (i > 0) sb.append(", ");
+            sb.append(n.getId()).append(n.isNearby() ? ":nearby" : ":remote");
+        }
+        return sb.append(']').toString();
     }
 }

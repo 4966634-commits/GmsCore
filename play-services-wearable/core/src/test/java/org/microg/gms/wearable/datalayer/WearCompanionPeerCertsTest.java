@@ -16,6 +16,9 @@ public class WearCompanionPeerCertsTest {
         assertTrue(WearCompanionPeerCerts.isKnownWatchPeerSha1(
                 "com.heytap.health.international",
                 WearCompanionPeerCerts.OHEALTH_INTERNATIONAL_STOCK_SHA1));
+        assertTrue(WearCompanionPeerCerts.isKnownWatchPeerSha1(
+                "com.heytap.health.international",
+                WearCompanionPeerCerts.OHEALTH_INTERNATIONAL_ALT_SHA1));
         assertFalse(WearCompanionPeerCerts.isKnownWatchPeerSha1(
                 "com.heytap.health.international", "deadbeef"));
     }
@@ -23,10 +26,14 @@ public class WearCompanionPeerCertsTest {
     @Test
     public void wireSha1SpoofsInstalledCompanionDigest() {
         String patched = "aaaabbbbccccddddeeeeffff0000111122223333";
-        assertEquals(WearCompanionPeerCerts.OHEALTH_INTERNATIONAL_STOCK_SHA1,
+        assertEquals(WearCompanionPeerCerts.OHEALTH_INTERNATIONAL_ALT_SHA1,
                 WearCompanionPeerCerts.wireSha1ForPeer(
                         "com.heytap.health.international", patched));
-        assertEquals(patched, WearCompanionPeerCerts.wireSha1ForPeer(
-                "com.google.android.gms", patched));
+        assertEquals(WearCompanionPeerCerts.OHEALTH_INTERNATIONAL_ALT_SHA1,
+                WearCompanionPeerCerts.wireSha1ForPeer(
+                        "com.heytap.health.international",
+                        WearCompanionPeerCerts.OHEALTH_INTERNATIONAL_STOCK_SHA1));
+        assertEquals(WearCompanionPeerCerts.GMS_STOCK_SHA1,
+                WearCompanionPeerCerts.wireSha1ForPeer("com.google.android.gms", patched));
     }
 }

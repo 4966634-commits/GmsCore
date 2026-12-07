@@ -58,7 +58,7 @@ public final class WearableServiceInitStatus {
         initFinished = true;
         initSucceeded = false;
         lastError = t.getClass().getSimpleName() + ": " + String.valueOf(t.getMessage());
-        WearDiagnostics.info("wear_service_init_failed " + lastError);
+        WearDiagnostics.logException("wear_service_init_failed", t);
         persistState();
     }
 

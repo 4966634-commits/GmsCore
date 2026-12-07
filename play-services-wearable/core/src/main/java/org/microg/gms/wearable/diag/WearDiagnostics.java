@@ -51,6 +51,13 @@ public final class WearDiagnostics {
         }
     }
 
+    public static void logException(String context, Throwable t) {
+        if (t == null) return;
+        info("wear_exception context=" + context + " type=" + t.getClass().getSimpleName()
+                + " msg=" + (t.getMessage() != null ? t.getMessage() : ""));
+        Log.w(TAG, "wear_exception " + context, t);
+    }
+
     public static void info(String message) {
         Log.i(TAG, message);
         appendRing("I " + message);
