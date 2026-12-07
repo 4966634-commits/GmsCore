@@ -38,10 +38,15 @@ During a session where the watch image is wrong:
 
 **Success criterion for a code fix:** reproduce a **stock GMS** capture on same watch firmware with the same paths, then implement **path-for-path** data items or RPC stubs in microG (do not invent catalog bytes).
 
+## JADX hints (`3ba992e4`)
+
+- **Obrazek:** `h1p.enterOOBE` → `a1p.c(connectId)` → Glide preload → `DeviceIdManager` + pref `picture_id`. Wymaga wcześniejszego odbioru danych zegarka (często przez wear_companion **`/setup/oem_setup_info`**).
+- **Tarcze:** `BandFaceServiceImpl` / `DeviceInfoItem` — katalog po stronie OHealth + RPC/data layer; nie startuje bez zakończonego OOBE (status ≠ „undone” w `g5d`).
+
 ## Likely blockers before faces work
 
-1. **OOBE / status 34** incomplete → OHealth never enters “watch object available” post-connect (see `STATUS-34-OOBE-ANALYSIS.md`).
-2. **Signature / companion binding** → wrong `appkey` on wire (mitigated by `WearCompanionPeerCerts` for installed OHealth digest `b58d9a4…`).
-3. **Missing GMS-published device descriptor** on phone data layer after bond.
+1. **OOBE / status 34** incomplete → OHealth nie wywoła `enterOOBE` / `picture_id` (patrz `STATUS-34-OOBE-ANALYSIS.md`).
+2. **Brak `ohealth_data_in` na `/setup/oem_setup_info`** → brak modelu urządzenia w UI.
+3. **Signature / companion binding** → `WearCompanionPeerCerts` (LOCAL PASS: sha1 `114b6eca…` na wire).
 
 Order of work: **pairing + OOBE green** → capture face paths → minimal publisher in `WearableImpl` / handler.

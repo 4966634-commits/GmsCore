@@ -814,14 +814,36 @@ public class MessageHandler extends ServerMessageListener {
         }
         WearDiagnostics.info("ohealth_data_in peer=" + sourceNodeId + " pkg=" + record.packageName
                 + " path=" + path + " bytes=" + dataLen + preview);
+        if (lower.contains("oem_setup_info")) {
+            WearDiagnostics.info("oobe_oem_setup_info_in peer=" + sourceNodeId + " bytes=" + dataLen
+                    + " (device image / OOBE — see OHealth WatchOOBEOperator / a1p)");
+        }
         int statusHint = decodeHeytapSetupStatusPayload(payload);
         if (statusHint >= 0 && (lower.contains("status") || lower.contains("oobe") || lower.contains("setup"))) {
             wearable.onHeytapWatchSetupStatusHint(sourceNodeId, statusHint, path);
         }
     }
 
+    private void logOhealthSetupMessageIfNeeded(MessageEventParcelable messageEvent) {
+        if (messageEvent == null) return;
+        String path = messageEvent.getPath();
+        if (path == null) return;
+        String lower = path.toLowerCase();
+        if (!lower.contains("setup") && !lower.contains("oobe") && !lower.contains("status")) {
+            return;
+        }
+        byte[] data = messageEvent.getData();
+        int dataLen = data != null ? data.length : 0;
+        WearDiagnostics.info("ohealth_msg_in peer=" + messageEvent.getSourceNodeId()
+                + " path=" + path + " bytes=" + dataLen);
+        int statusHint = decodeHeytapSetupStatusPayload(data);
+        if (statusHint >= 0) {
+            wearable.onHeytapWatchSetupStatusHint(messageEvent.getSourceNodeId(), statusHint, path);
+        }
+    }
+
     /** Best-effort decode for small watch-originated status blobs (incl. enum value 34). */
-    private static int decodeHeytapSetupStatusPayload(byte[] data) {
+    static int decodeHeytapSetupStatusPayload(byte[] data) {
         if (data == null || data.length == 0) return -1;
         if (data.length == 1) {
             return data[0] & 0xff;
@@ -843,6 +865,7 @@ public class MessageHandler extends ServerMessageListener {
 
     public void sendMessageReceived(String packageName, MessageEventParcelable messageEvent) {
         Log.d(TAG, "onMessageReceived: " + messageEvent);
+        logOhealthSetupMessageIfNeeded(messageEvent);
         if (DATA_SYNC_PROGRESS_PATH.equals(messageEvent.getPath())) {
             handleDataSyncProgress(messageEvent);
             return;

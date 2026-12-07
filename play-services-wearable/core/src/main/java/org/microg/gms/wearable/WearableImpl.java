@@ -1616,6 +1616,13 @@ public class WearableImpl {
                 + " path=" + dataPath);
         if (statusCode == 34 && peerNodeId != null && !peerNodeId.isEmpty()) {
             publishOobeSetupMarkerIfNeeded(peerNodeId);
+            for (String activePeer : new ArrayList<>(activeConnections.keySet())) {
+                if (!activePeer.equals(peerNodeId)) {
+                    publishOobeSetupMarkerIfNeeded(activePeer);
+                }
+            }
+            WearDiagnostics.info("oobe_heytap_status_34_hint sync_marker_refresh peer=" + peerNodeId
+                    + " (await /setup/oem_setup_info from watch for device image)");
         }
     }
 

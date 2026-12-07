@@ -15,6 +15,17 @@ rg -n 'WatchOOBEOperator|OOBEOperator|status.*34|\\b34\\b' /tmp/ohealth-jadx
 
 Paste **method names + data-layer paths + message paths** into PR `[LOCAL]`.
 
+## JADX `lab/ohealth-decompile-b49c` @ `3ba992e4` (phone OHealth)
+
+| Klasa | Zachowanie przy statusie zegarka |
+|-------|----------------------------------|
+| `h1p` (**WatchOOBEOperator**) | `receive message from watch，status = N` — dla Wear OS: `10 < N < 60` (w tym **34**) → `g5d.k(mac, 11)` + OOBE UI (`enterOOBE`, `a1p` **device image URL** / `picture_id`) |
+| `g5d` (**OOBEUtil**) | `g(mac, status)` uznaje 11–59 za „undone”; `k` zapisuje `oobe_current_state/{mac}` |
+| Bundled GMS wear_companion `zzhwq` | Nasłuch **`/setup/oem_setup_info`** z zegarka (nazwa, producent, kolor) — brak tego itemu → pusty baner / brak `picture_id` |
+| microG (ta gałąź) | Publikuje **`/setup/sync_marker/{nodeId}`**; przy **34** ponawia marker + loguje `ohealth_msg_in` / `oobe_oem_setup_info_in` |
+
+**34 ≠ kod w `IWearableService` microG** — to enum HeyTap po stronie zegarka→telefon (Wiadomość / data layer), nie AIDL 34.
+
 ## What we know without OHealth DEX (stock-like Wear + fork behaviour)
 
 | Layer | Stock expectation | This branch |
