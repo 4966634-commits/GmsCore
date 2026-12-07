@@ -96,6 +96,16 @@ adb logcat -v time -s EnvChecker:V ProcessUtils:V ResChecker:I *:S
 
 Po instalacji gate-only: `pm clear com.heytap.health.international` lub force-stop jeśli iAware zostawił śmieci po CrashClean.
 
+**P60 (OWNER 22:03):** testy tylko **OHealth** + **microG** — bez `monkey` / uiautomator na innych aplikacjach. Start OHealth:
+
+```bash
+adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER \
+  -p com.heytap.health.international
+# lub jawny komponent z: adb shell cmd package resolve-activity --brief com.heytap.health.international
+```
+
+microG: `adb shell am start -n com.google.android.gms/org.microg.gms.ui.MainSettingsActivity`
+
 ## Rebuild i instalacja
 
 ```bash
