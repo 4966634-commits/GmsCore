@@ -1,0 +1,51 @@
+package com.google.android.gms.internal.wear_companion;
+
+/* loaded from: classes3.dex */
+public class zzffm {
+    public static final int zzA = 41;
+    public static final int zzB = 42;
+    public static final int zzC = 43;
+    public static final int zzD = 44;
+    public static final String zzE = "SMS OTP";
+    public static final int zzF = 50;
+    public static final int zzG = 51;
+    public static final int zzH = 52;
+    public static final int zzI = 53;
+    public static final int zzJ = 54;
+    public static final int zzK = 55;
+    public static final int zzL = 56;
+    public static final String zzM = "IP Auth";
+    public static final int zzN = 60;
+    public static final int zzO = 61;
+    public static final int zzP = 62;
+    public static final int zzQ = 63;
+    public static final int zzR = 64;
+    public static final int zzS = 71;
+    public static final int zzT = 72;
+    public static final String zza = "SHARED TOKEN";
+    public static final int zzb = 0;
+    public static final int zzc = 1;
+    public static final int zzd = 2;
+    public static final int zze = 3;
+    public static final String zzf = "EAP-AKA";
+    public static final int zzg = 10;
+    public static final int zzh = 11;
+    public static final int zzi = 12;
+    public static final int zzj = 13;
+    public static final int zzk = 14;
+    public static final String zzl = "OpenID Connect";
+    public static final int zzm = 20;
+    public static final int zzn = 21;
+    public static final int zzo = 22;
+    public static final int zzp = 23;
+    public static final int zzq = 24;
+    public static final int zzr = 25;
+    public static final String zzs = "OAuth2.0";
+    public static final int zzt = 30;
+    public static final int zzu = 31;
+    public static final int zzv = 32;
+    public static final int zzw = 33;
+    public static final int zzx = 34;
+    public static final String zzy = "Cellular Network Based";
+    public static final int zzz = 40;
+}

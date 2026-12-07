@@ -1,0 +1,23 @@
+package com.oplus.aiunit.vision;
+
+/* loaded from: classes3.dex */
+public final class dyr implements hcr {
+    public static final hcr a = new dyr();
+
+    @Override // com.oplus.aiunit.vision.hcr
+    public final boolean zza(int i) {
+        switch (i) {
+            case 0:
+            case 1:
+            case 2:
+            case 3:
+            case 4:
+            case 5:
+            case 6:
+            case 7:
+                return true;
+            default:
+                return false;
+        }
+    }
+}

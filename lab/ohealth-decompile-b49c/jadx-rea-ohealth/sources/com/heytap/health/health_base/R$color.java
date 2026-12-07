@@ -1,0 +1,85 @@
+package com.heytap.health.health_base;
+
+/* loaded from: classes10.dex */
+public final class R$color {
+    public static final int health_FF4D4D4D = 2131101516;
+    public static final int health_FFEC3E50 = 2131101525;
+    public static final int health_base_0A000000 = 2131101530;
+    public static final int health_base_19000000 = 2131101531;
+    public static final int health_base_19191A = 2131101532;
+    public static final int health_base_26000000 = 2131101533;
+    public static final int health_base_263263ED = 2131101534;
+    public static final int health_base_2AD181 = 2131101535;
+    public static final int health_base_40FFFFFF = 2131101536;
+    public static final int health_base_4C000000 = 2131101537;
+    public static final int health_base_4D000000 = 2131101538;
+    public static final int health_base_7366FF = 2131101539;
+    public static final int health_base_804d4d4d = 2131101540;
+    public static final int health_base_A000000 = 2131101541;
+    public static final int health_base_BBC0CB = 2131101542;
+    public static final int health_base_CECECE = 2131101543;
+    public static final int health_base_D9000000 = 2131101544;
+    public static final int health_base_F27141 = 2131101545;
+    public static final int health_base_F5F6F7 = 2131101546;
+    public static final int health_base_F67960 = 2131101547;
+    public static final int health_base_background_color = 2131101548;
+    public static final int health_base_black = 2131101549;
+    public static final int health_base_black_10alpha = 2131101550;
+    public static final int health_base_black_12alpha = 2131101551;
+    public static final int health_base_black_1A000 = 2131101552;
+    public static final int health_base_black_1a00 = 2131101553;
+    public static final int health_base_black_20alpha = 2131101554;
+    public static final int health_base_black_26alpha = 2131101555;
+    public static final int health_base_black_30alpha = 2131101556;
+    public static final int health_base_black_50alpha = 2131101557;
+    public static final int health_base_black_55alpha = 2131101558;
+    public static final int health_base_black_60alpha = 2131101559;
+    public static final int health_base_black_7f000 = 2131101560;
+    public static final int health_base_black_85alpha = 2131101561;
+    public static final int health_base_black_8alpha = 2131101562;
+    public static final int health_base_black_8c00 = 2131101563;
+    public static final int health_base_black_90alpha = 2131101564;
+    public static final int health_base_blacka = 2131101565;
+    public static final int health_base_bubble_bg = 2131101566;
+    public static final int health_base_button_bg_color = 2131101567;
+    public static final int health_base_daily_activity_activity_frequency_OPlus = 2131101568;
+    public static final int health_base_daily_activity_calories_OPlus = 2131101569;
+    public static final int health_base_daily_activity_exercise_duration_OPlus = 2131101570;
+    public static final int health_base_daily_activity_step_OPlus = 2131101571;
+    public static final int health_base_green_d181 = 2131101572;
+    public static final int health_base_green_d181_night = 2131101573;
+    public static final int health_base_grey_8000 = 2131101574;
+    public static final int health_base_red_3447 = 2131101575;
+    public static final int health_base_space_black_4d_color = 2131101576;
+    public static final int health_base_white = 2131101577;
+    public static final int health_base_white_26alpha = 2131101578;
+    public static final int health_base_white_30alpha = 2131101579;
+    public static final int health_base_white_50alpha = 2131101580;
+    public static final int health_base_white_55alpha = 2131101581;
+    public static final int health_base_white_70alpha = 2131101582;
+    public static final int health_base_white_85alpha = 2131101583;
+    public static final int health_base_white_90alpha = 2131101584;
+    public static final int health_color_39BF56 = 2131101608;
+    public static final int health_color_cursor_black = 2131101613;
+    public static final int health_color_cursor_white = 2131101614;
+    public static final int health_daily_activity_activity_frequency_In = 2131101651;
+    public static final int health_daily_activity_activity_frequency_OPlus = 2131101652;
+    public static final int health_daily_activity_activity_frequency_calender = 2131101653;
+    public static final int health_daily_activity_activity_frequency_one_plus = 2131101659;
+    public static final int health_daily_activity_calories_In = 2131101662;
+    public static final int health_daily_activity_calories_OPlus = 2131101663;
+    public static final int health_daily_activity_calories_OPlus_back = 2131101664;
+    public static final int health_daily_activity_calories_calender = 2131101665;
+    public static final int health_daily_activity_calories_one_plus = 2131101670;
+    public static final int health_daily_activity_exercise_duration_In = 2131101675;
+    public static final int health_daily_activity_exercise_duration_OPlus = 2131101676;
+    public static final int health_daily_activity_exercise_duration_calender = 2131101677;
+    public static final int health_daily_activity_exercise_duration_one_plus = 2131101682;
+    public static final int health_daily_activity_step_In = 2131101686;
+    public static final int health_daily_activity_step_OPlus = 2131101687;
+    public static final int health_daily_activity_step_calender = 2131101688;
+    public static final int health_daily_activity_step_one_plus = 2131101693;
+
+    private R$color() {
+    }
+}

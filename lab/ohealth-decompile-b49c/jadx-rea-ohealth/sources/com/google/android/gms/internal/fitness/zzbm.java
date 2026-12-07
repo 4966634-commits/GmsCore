@@ -1,0 +1,32 @@
+package com.google.android.gms.internal.fitness;
+
+import android.os.IBinder;
+import android.os.IInterface;
+import android.os.Parcel;
+import android.os.RemoteException;
+import com.google.android.gms.fitness.result.GoalsResult;
+import com.oplus.aiunit.vision.j4r;
+
+/* loaded from: classes3.dex */
+public abstract class zzbm extends zza implements zzbn {
+    public zzbm() {
+        super("com.google.android.gms.fitness.internal.IGoalsReadCallback");
+    }
+
+    public static zzbn zzf(IBinder iBinder) {
+        if (iBinder == null) {
+            return null;
+        }
+        IInterface iInterfaceQueryLocalInterface = iBinder.queryLocalInterface("com.google.android.gms.fitness.internal.IGoalsReadCallback");
+        return iInterfaceQueryLocalInterface instanceof zzbn ? (zzbn) iInterfaceQueryLocalInterface : new zzbp(iBinder);
+    }
+
+    @Override // com.google.android.gms.internal.fitness.zza
+    public final boolean zza(int i, Parcel parcel, Parcel parcel2, int i2) throws RemoteException {
+        if (i != 1) {
+            return false;
+        }
+        zza((GoalsResult) j4r.a(parcel, GoalsResult.CREATOR));
+        return true;
+    }
+}

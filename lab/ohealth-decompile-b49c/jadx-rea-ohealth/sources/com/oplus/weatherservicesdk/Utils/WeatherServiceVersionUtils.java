@@ -1,0 +1,29 @@
+package com.oplus.weatherservicesdk.Utils;
+
+import android.content.Context;
+import android.content.pm.PackageManager;
+import androidx.annotation.NonNull;
+import com.oplus.weatherservicesdk.DebugLog;
+
+/* loaded from: classes12.dex */
+public class WeatherServiceVersionUtils {
+    private static final int COMMON_VERSION_CODE = 40700;
+    private static final String SERVICE_PACKAGE_NAME = "com.coloros.weather.service";
+    private static final String TAG = "WeatherServiceVersionUtils";
+
+    public static long getWeatherServiceVersionCode(@NonNull Context context) {
+        long j = 0;
+        try {
+            j = context.getPackageManager().getPackageInfo(SERVICE_PACKAGE_NAME, 0).versionCode;
+            DebugLog.i(TAG, "serviceVersionCode" + j);
+            return j;
+        } catch (PackageManager.NameNotFoundException unused) {
+            DebugLog.w(TAG, "No WeatherService");
+            return j;
+        }
+    }
+
+    public static boolean isCommonWeatherServiceExist(@NonNull Context context) {
+        return getWeatherServiceVersionCode(context) >= 40700;
+    }
+}

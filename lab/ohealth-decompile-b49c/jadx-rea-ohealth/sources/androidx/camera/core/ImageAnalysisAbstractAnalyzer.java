@@ -1,0 +1,361 @@
+package androidx.camera.core;
+
+import android.graphics.Matrix;
+import android.graphics.Rect;
+import android.graphics.RectF;
+import android.media.ImageWriter;
+import androidx.annotation.GuardedBy;
+import androidx.annotation.IntRange;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
+import androidx.camera.core.ImageAnalysis;
+import androidx.camera.core.impl.ImageReaderProxy;
+import androidx.camera.core.impl.utils.TransformUtils;
+import androidx.camera.core.impl.utils.futures.Futures;
+import androidx.camera.core.internal.compat.ImageWriterCompat;
+import androidx.concurrent.futures.CallbackToFutureAdapter;
+import androidx.core.os.OperationCanceledException;
+import com.oplus.aiunit.vision.dwa;
+import java.nio.ByteBuffer;
+import java.util.concurrent.Executor;
+
+/* JADX INFO: Access modifiers changed from: package-private */
+/* loaded from: classes.dex */
+public abstract class ImageAnalysisAbstractAnalyzer implements ImageReaderProxy.OnImageAvailableListener {
+    private static final String TAG = "ImageAnalysisAnalyzer";
+    private volatile boolean mOnePixelShiftEnabled;
+    private volatile boolean mOutputImageRotationEnabled;
+
+    @IntRange(from = 0, to = 359)
+    private volatile int mPrevBufferRotationDegrees;
+
+    @Nullable
+    @GuardedBy("mAnalyzerLock")
+    private SafeCloseImageReaderProxy mProcessedImageReaderProxy;
+
+    @Nullable
+    @GuardedBy("mAnalyzerLock")
+    private ImageWriter mProcessedImageWriter;
+
+    @Nullable
+    @GuardedBy("mAnalyzerLock")
+    @VisibleForTesting
+    ByteBuffer mRGBConvertedBuffer;
+
+    @IntRange(from = 0, to = 359)
+    private volatile int mRelativeRotation;
+
+    @GuardedBy("mAnalyzerLock")
+    private ImageAnalysis.Analyzer mSubscribedAnalyzer;
+
+    @Nullable
+    @GuardedBy("mAnalyzerLock")
+    @VisibleForTesting
+    ByteBuffer mURotatedBuffer;
+
+    @GuardedBy("mAnalyzerLock")
+    private Executor mUserExecutor;
+
+    @Nullable
+    @GuardedBy("mAnalyzerLock")
+    @VisibleForTesting
+    ByteBuffer mVRotatedBuffer;
+
+    @Nullable
+    @GuardedBy("mAnalyzerLock")
+    @VisibleForTesting
+    ByteBuffer mYRotatedBuffer;
+    private volatile int mOutputImageFormat = 1;
+
+    @GuardedBy("mAnalyzerLock")
+    private Rect mOriginalViewPortCropRect = new Rect();
+
+    @GuardedBy("mAnalyzerLock")
+    private Rect mUpdatedViewPortCropRect = new Rect();
+
+    @GuardedBy("mAnalyzerLock")
+    private Matrix mOriginalSensorToBufferTransformMatrix = new Matrix();
+
+    @GuardedBy("mAnalyzerLock")
+    private Matrix mUpdatedSensorToBufferTransformMatrix = new Matrix();
+    private final Object mAnalyzerLock = new Object();
+    protected boolean mIsAttached = true;
+
+    public static /* synthetic */ void a(ImageAnalysisAbstractAnalyzer imageAnalysisAbstractAnalyzer, ImageProxy imageProxy, Matrix matrix, ImageProxy imageProxy2, Rect rect, ImageAnalysis.Analyzer analyzer, CallbackToFutureAdapter.Completer completer) {
+        if (!imageAnalysisAbstractAnalyzer.mIsAttached) {
+            completer.setException(new OperationCanceledException("ImageAnalysis is detached"));
+            return;
+        }
+        SettableImageProxy settableImageProxy = new SettableImageProxy(imageProxy2, ImmutableImageInfo.create(imageProxy.getImageInfo().getTagBundle(), imageProxy.getImageInfo().getTimestamp(), imageAnalysisAbstractAnalyzer.mOutputImageRotationEnabled ? 0 : imageAnalysisAbstractAnalyzer.mRelativeRotation, matrix));
+        if (!rect.isEmpty()) {
+            settableImageProxy.setCropRect(rect);
+        }
+        analyzer.analyze(settableImageProxy);
+        completer.set(null);
+    }
+
+    public static /* synthetic */ Object b(final ImageAnalysisAbstractAnalyzer imageAnalysisAbstractAnalyzer, Executor executor, final ImageProxy imageProxy, final Matrix matrix, final ImageProxy imageProxy2, final Rect rect, final ImageAnalysis.Analyzer analyzer, final CallbackToFutureAdapter.Completer completer) {
+        imageAnalysisAbstractAnalyzer.getClass();
+        executor.execute(new Runnable() { // from class: androidx.camera.core.c
+            @Override // java.lang.Runnable
+            public final void run() {
+                ImageAnalysisAbstractAnalyzer.a(this.i, imageProxy, matrix, imageProxy2, rect, analyzer, completer);
+            }
+        });
+        return "analyzeImage";
+    }
+
+    @GuardedBy("mAnalyzerLock")
+    private void createHelperBuffer(@NonNull ImageProxy imageProxy) {
+        if (this.mOutputImageFormat != 1) {
+            if (this.mOutputImageFormat == 2 && this.mRGBConvertedBuffer == null) {
+                this.mRGBConvertedBuffer = ByteBuffer.allocateDirect(imageProxy.getWidth() * imageProxy.getHeight() * 4);
+                return;
+            }
+            return;
+        }
+        if (this.mYRotatedBuffer == null) {
+            this.mYRotatedBuffer = ByteBuffer.allocateDirect(imageProxy.getWidth() * imageProxy.getHeight());
+        }
+        this.mYRotatedBuffer.position(0);
+        if (this.mURotatedBuffer == null) {
+            this.mURotatedBuffer = ByteBuffer.allocateDirect((imageProxy.getWidth() * imageProxy.getHeight()) / 4);
+        }
+        this.mURotatedBuffer.position(0);
+        if (this.mVRotatedBuffer == null) {
+            this.mVRotatedBuffer = ByteBuffer.allocateDirect((imageProxy.getWidth() * imageProxy.getHeight()) / 4);
+        }
+        this.mVRotatedBuffer.position(0);
+    }
+
+    @NonNull
+    private static SafeCloseImageReaderProxy createImageReaderProxy(int i, int i2, int i3, int i4, int i5) {
+        boolean z = i3 == 90 || i3 == 270;
+        int i6 = z ? i2 : i;
+        if (!z) {
+            i = i2;
+        }
+        return new SafeCloseImageReaderProxy(ImageReaderProxys.createIsolatedReader(i6, i, i4, i5));
+    }
+
+    @NonNull
+    @VisibleForTesting
+    public static Matrix getAdditionalTransformMatrixAppliedByProcessor(int i, int i2, int i3, int i4, @IntRange(from = 0, to = 359) int i5) {
+        Matrix matrix = new Matrix();
+        if (i5 > 0) {
+            matrix.setRectToRect(new RectF(0.0f, 0.0f, i, i2), TransformUtils.NORMALIZED_RECT, Matrix.ScaleToFit.FILL);
+            matrix.postRotate(i5);
+            matrix.postConcat(TransformUtils.getNormalizedToBuffer(new RectF(0.0f, 0.0f, i3, i4)));
+        }
+        return matrix;
+    }
+
+    @NonNull
+    public static Rect getUpdatedCropRect(@NonNull Rect rect, @NonNull Matrix matrix) {
+        RectF rectF = new RectF(rect);
+        matrix.mapRect(rectF);
+        Rect rect2 = new Rect();
+        rectF.round(rect2);
+        return rect2;
+    }
+
+    @GuardedBy("mAnalyzerLock")
+    private void recalculateTransformMatrixAndCropRect(int i, int i2, int i3, int i4) {
+        Matrix additionalTransformMatrixAppliedByProcessor = getAdditionalTransformMatrixAppliedByProcessor(i, i2, i3, i4, this.mRelativeRotation);
+        this.mUpdatedViewPortCropRect = getUpdatedCropRect(this.mOriginalViewPortCropRect, additionalTransformMatrixAppliedByProcessor);
+        this.mUpdatedSensorToBufferTransformMatrix.setConcat(this.mOriginalSensorToBufferTransformMatrix, additionalTransformMatrixAppliedByProcessor);
+    }
+
+    @GuardedBy("mAnalyzerLock")
+    private void recreateImageReaderProxy(@NonNull ImageProxy imageProxy, @IntRange(from = 0, to = 359) int i) {
+        SafeCloseImageReaderProxy safeCloseImageReaderProxy = this.mProcessedImageReaderProxy;
+        if (safeCloseImageReaderProxy == null) {
+            return;
+        }
+        safeCloseImageReaderProxy.safeClose();
+        this.mProcessedImageReaderProxy = createImageReaderProxy(imageProxy.getWidth(), imageProxy.getHeight(), i, this.mProcessedImageReaderProxy.getImageFormat(), this.mProcessedImageReaderProxy.getMaxImages());
+        if (this.mOutputImageFormat == 1) {
+            ImageWriter imageWriter = this.mProcessedImageWriter;
+            if (imageWriter != null) {
+                ImageWriterCompat.close(imageWriter);
+            }
+            this.mProcessedImageWriter = ImageWriterCompat.newInstance(this.mProcessedImageReaderProxy.getSurface(), this.mProcessedImageReaderProxy.getMaxImages());
+        }
+    }
+
+    @Nullable
+    public abstract ImageProxy acquireImage(@NonNull ImageReaderProxy imageReaderProxy);
+
+    public dwa<Void> analyzeImage(@NonNull final ImageProxy imageProxy) throws Throwable {
+        Object obj;
+        final Executor executor;
+        final ImageAnalysis.Analyzer analyzer;
+        boolean z;
+        SafeCloseImageReaderProxy safeCloseImageReaderProxy;
+        ImageWriter imageWriter;
+        ByteBuffer byteBuffer;
+        ByteBuffer byteBuffer2;
+        ByteBuffer byteBuffer3;
+        ByteBuffer byteBuffer4;
+        ImageProxy imageProxy2;
+        ImageProxy imageProxyRotateYUV;
+        int i = this.mOutputImageRotationEnabled ? this.mRelativeRotation : 0;
+        Object obj2 = this.mAnalyzerLock;
+        synchronized (obj2) {
+            try {
+                try {
+                    executor = this.mUserExecutor;
+                    analyzer = this.mSubscribedAnalyzer;
+                    z = this.mOutputImageRotationEnabled && i != this.mPrevBufferRotationDegrees;
+                    if (z) {
+                        recreateImageReaderProxy(imageProxy, i);
+                    }
+                    if (this.mOutputImageRotationEnabled) {
+                        createHelperBuffer(imageProxy);
+                    }
+                    try {
+                        safeCloseImageReaderProxy = this.mProcessedImageReaderProxy;
+                        try {
+                            imageWriter = this.mProcessedImageWriter;
+                            byteBuffer = this.mRGBConvertedBuffer;
+                        } catch (Throwable th) {
+                            th = th;
+                            obj = obj2;
+                        }
+                    } catch (Throwable th2) {
+                        th = th2;
+                        obj = obj2;
+                    }
+                } catch (Throwable th3) {
+                    th = th3;
+                    obj = obj2;
+                }
+            } catch (Throwable th4) {
+                th = th4;
+            }
+            try {
+                byteBuffer2 = this.mYRotatedBuffer;
+                byteBuffer3 = this.mURotatedBuffer;
+                byteBuffer4 = this.mVRotatedBuffer;
+            } catch (Throwable th5) {
+                th = th5;
+                obj = obj2;
+                throw th;
+            }
+        }
+        if (analyzer == null || executor == null || !this.mIsAttached) {
+            return Futures.immediateFailedFuture(new OperationCanceledException("No analyzer or executor currently set."));
+        }
+        if (safeCloseImageReaderProxy == null) {
+            imageProxy2 = null;
+        } else {
+            if (this.mOutputImageFormat == 2) {
+                imageProxyRotateYUV = ImageProcessingUtil.convertYUVToRGB(imageProxy, safeCloseImageReaderProxy, byteBuffer, i, this.mOnePixelShiftEnabled);
+            } else {
+                if (this.mOutputImageFormat == 1) {
+                    if (this.mOnePixelShiftEnabled) {
+                        ImageProcessingUtil.applyPixelShiftForYUV(imageProxy);
+                    }
+                    if (imageWriter != null && byteBuffer2 != null && byteBuffer3 != null && byteBuffer4 != null) {
+                        imageProxyRotateYUV = ImageProcessingUtil.rotateYUV(imageProxy, safeCloseImageReaderProxy, imageWriter, byteBuffer2, byteBuffer3, byteBuffer4, i);
+                    }
+                }
+                imageProxy2 = null;
+            }
+            imageProxy2 = imageProxyRotateYUV;
+        }
+        boolean z2 = imageProxy2 == null;
+        final ImageProxy imageProxy3 = z2 ? imageProxy : imageProxy2;
+        final Rect rect = new Rect();
+        final Matrix matrix = new Matrix();
+        synchronized (this.mAnalyzerLock) {
+            if (z && !z2) {
+                try {
+                    recalculateTransformMatrixAndCropRect(imageProxy.getWidth(), imageProxy.getHeight(), imageProxy3.getWidth(), imageProxy3.getHeight());
+                } finally {
+                }
+            }
+            this.mPrevBufferRotationDegrees = i;
+            rect.set(this.mUpdatedViewPortCropRect);
+            matrix.set(this.mUpdatedSensorToBufferTransformMatrix);
+        }
+        return CallbackToFutureAdapter.getFuture(new CallbackToFutureAdapter.Resolver() { // from class: androidx.camera.core.d
+            @Override // androidx.concurrent.futures.CallbackToFutureAdapter.Resolver
+            public final Object attachCompleter(CallbackToFutureAdapter.Completer completer) {
+                return ImageAnalysisAbstractAnalyzer.b(this.a, executor, imageProxy, matrix, imageProxy3, rect, analyzer, completer);
+            }
+        });
+    }
+
+    public void attach() {
+        this.mIsAttached = true;
+    }
+
+    public abstract void clearCache();
+
+    public void detach() {
+        this.mIsAttached = false;
+        clearCache();
+    }
+
+    @Override // androidx.camera.core.impl.ImageReaderProxy.OnImageAvailableListener
+    public void onImageAvailable(@NonNull ImageReaderProxy imageReaderProxy) {
+        try {
+            ImageProxy imageProxyAcquireImage = acquireImage(imageReaderProxy);
+            if (imageProxyAcquireImage != null) {
+                onValidImageAvailable(imageProxyAcquireImage);
+            }
+        } catch (IllegalStateException e) {
+            Logger.e(TAG, "Failed to acquire image.", e);
+        }
+    }
+
+    public abstract void onValidImageAvailable(@NonNull ImageProxy imageProxy);
+
+    public void setAnalyzer(@Nullable Executor executor, @Nullable ImageAnalysis.Analyzer analyzer) {
+        if (analyzer == null) {
+            clearCache();
+        }
+        synchronized (this.mAnalyzerLock) {
+            this.mSubscribedAnalyzer = analyzer;
+            this.mUserExecutor = executor;
+        }
+    }
+
+    public void setOnePixelShiftEnabled(boolean z) {
+        this.mOnePixelShiftEnabled = z;
+    }
+
+    public void setOutputImageFormat(int i) {
+        this.mOutputImageFormat = i;
+    }
+
+    public void setOutputImageRotationEnabled(boolean z) {
+        this.mOutputImageRotationEnabled = z;
+    }
+
+    public void setProcessedImageReaderProxy(@NonNull SafeCloseImageReaderProxy safeCloseImageReaderProxy) {
+        synchronized (this.mAnalyzerLock) {
+            this.mProcessedImageReaderProxy = safeCloseImageReaderProxy;
+        }
+    }
+
+    public void setRelativeRotation(int i) {
+        this.mRelativeRotation = i;
+    }
+
+    public void setSensorToBufferTransformMatrix(@NonNull Matrix matrix) {
+        synchronized (this.mAnalyzerLock) {
+            this.mOriginalSensorToBufferTransformMatrix = matrix;
+            this.mUpdatedSensorToBufferTransformMatrix = new Matrix(this.mOriginalSensorToBufferTransformMatrix);
+        }
+    }
+
+    public void setViewPortCropRect(@NonNull Rect rect) {
+        synchronized (this.mAnalyzerLock) {
+            this.mOriginalViewPortCropRect = rect;
+            this.mUpdatedViewPortCropRect = new Rect(this.mOriginalViewPortCropRect);
+        }
+    }
+}

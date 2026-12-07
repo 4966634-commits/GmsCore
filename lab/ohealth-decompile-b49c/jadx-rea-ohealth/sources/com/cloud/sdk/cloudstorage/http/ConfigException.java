@@ -1,0 +1,17 @@
+package com.cloud.sdk.cloudstorage.http;
+
+import androidx.core.app.NotificationCompat;
+import java.io.IOException;
+import kotlin.Metadata;
+import kotlin.jvm.internal.Intrinsics;
+import org.jetbrains.annotations.NotNull;
+
+@Metadata(bv = {1, 0, 3}, d1 = {"\u0000\u0012\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0000\n\u0002\u0010\u000e\n\u0002\b\u0002\u0018\u00002\u00020\u0001B\r\u0012\u0006\u0010\u0002\u001a\u00020\u0003¢\u0006\u0002\u0010\u0004¨\u0006\u0005"}, d2 = {"Lcom/cloud/sdk/cloudstorage/http/ConfigException;", "Ljava/io/IOException;", NotificationCompat.CATEGORY_MESSAGE, "", "(Ljava/lang/String;)V", "cloud_storage_sdk_release"}, k = 1, mv = {1, 4, 2})
+/* loaded from: classes9.dex */
+public final class ConfigException extends IOException {
+    /* JADX WARN: 'super' call moved to the top of the method (can break code semantics) */
+    public ConfigException(@NotNull String msg) {
+        super(msg);
+        Intrinsics.checkNotNullParameter(msg, "msg");
+    }
+}

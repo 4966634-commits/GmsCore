@@ -1,0 +1,81 @@
+package com.heytap.health.settings;
+
+/* loaded from: classes11.dex */
+public final class R$color {
+    public static final int item_chose_tv_color = 2131101984;
+    public static final int item_ecg_flow_condi_tv_color = 2131101985;
+    public static final int item_near_btn_tv_color = 2131101986;
+    public static final int plan_calender_day_tvcolor = 2131103040;
+    public static final int settings_000000_10 = 2131103072;
+    public static final int settings_000000_30 = 2131103073;
+    public static final int settings_000000_55 = 2131103074;
+    public static final int settings_000000_85 = 2131103075;
+    public static final int settings_80000000 = 2131103076;
+    public static final int settings_cant_bell_tip = 2131103077;
+    public static final int settings_card_edit_indicator = 2131103078;
+    public static final int settings_cloud_button_color = 2131103079;
+    public static final int settings_color_29CD68 = 2131103080;
+    public static final int settings_color_2DC84E = 2131103081;
+    public static final int settings_color_7366FF = 2131103082;
+    public static final int settings_color_80000000 = 2131103083;
+    public static final int settings_color_8c000000 = 2131103084;
+    public static final int settings_color_AB72D8 = 2131103085;
+    public static final int settings_color_FF000000 = 2131103086;
+    public static final int settings_color_FFA041 = 2131103087;
+    public static final int settings_color_FFC30E = 2131103088;
+    public static final int settings_color_FFEC3E50 = 2131103089;
+    public static final int settings_color_cccccc = 2131103090;
+    public static final int settings_color_f5f5f5 = 2131103091;
+    public static final int settings_color_ffffffff = 2131103092;
+    public static final int settings_common_blue = 2131103093;
+    public static final int settings_device_add_bg = 2131103107;
+    public static final int settings_device_common_green = 2131103108;
+    public static final int settings_device_reconnect = 2131103109;
+    public static final int settings_devicelist_button_description = 2131103110;
+    public static final int settings_devicelist_card_bg = 2131103111;
+    public static final int settings_devicelist_card_name = 2131103112;
+    public static final int settings_devicelist_card_state = 2131103113;
+    public static final int settings_devicelist_card_type = 2131103114;
+    public static final int settings_devicelist_divide_line = 2131103115;
+    public static final int settings_devicelist_recommend_des = 2131103116;
+    public static final int settings_devicelist_recommend_name = 2131103117;
+    public static final int settings_devicelist_spot_color = 2131103118;
+    public static final int settings_dialog_common_green = 2131103119;
+    public static final int settings_ffffff_10 = 2131103126;
+    public static final int settings_ffffff_30 = 2131103127;
+    public static final int settings_ffffff_85 = 2131103128;
+    public static final int settings_flashback_divider_color = 2131103129;
+    public static final int settings_green_2AD181 = 2131103130;
+    public static final int settings_habit_day_type_no_selected = 2131103131;
+    public static final int settings_item_divider_color = 2131103132;
+    public static final int settings_more_item_desc = 2131103134;
+    public static final int settings_more_item_title = 2131103135;
+    public static final int settings_moresettings_divide_line = 2131103136;
+    public static final int settings_network_error_color = 2131103137;
+    public static final int settings_page_bg_F3F4F6 = 2131103138;
+    public static final int settings_permission_card_divider_color = 2131103139;
+    public static final int settings_prominent_txtcolor = 2131103140;
+    public static final int settings_recommand_bg_color = 2131103141;
+    public static final int settings_relink_button_bg_color = 2131103142;
+    public static final int settings_rest_day_type_selected = 2131103143;
+    public static final int settings_screen_shot_bg1 = 2131103144;
+    public static final int settings_screen_shot_bg2 = 2131103145;
+    public static final int settings_screen_shot_text = 2131103146;
+    public static final int settings_second_setupbg = 2131103148;
+    public static final int settings_skip_text_color = 2131103149;
+    public static final int settings_sleep_item_near_btn_tv_color = 2131103150;
+    public static final int settings_sport_button_disable_color = 2131103151;
+    public static final int settings_sport_button_enable_color = 2131103152;
+    public static final int settings_sport_content_enable_color = 2131103153;
+    public static final int settings_ui_9d0 = 2131103154;
+    public static final int settings_ui_9df = 2131103155;
+    public static final int settings_ui_black = 2131103156;
+    public static final int settings_ui_white = 2131103157;
+    public static final int settings_vip_color_2D40E9 = 2131103160;
+    public static final int settings_vip_color_black_trans_40 = 2131103161;
+    public static final int settings_vip_color_black_trans_85 = 2131103162;
+    public static final int settings_wai = 2131103163;
+
+    private R$color() {
+    }
+}

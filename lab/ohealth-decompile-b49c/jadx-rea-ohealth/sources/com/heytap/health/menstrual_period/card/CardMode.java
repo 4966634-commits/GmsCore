@@ -1,0 +1,44 @@
+package com.heytap.health.menstrual_period.card;
+
+import kotlin.Metadata;
+import kotlin.enums.EnumEntries;
+import kotlin.enums.EnumEntriesKt;
+import org.jetbrains.annotations.NotNull;
+
+/* JADX WARN: Failed to restore enum class, 'enum' modifier and super class removed */
+/* JADX WARN: Unknown enum class pattern. Please report as an issue! */
+@Metadata(d1 = {"\u0000\f\n\u0002\u0018\u0002\n\u0002\u0010\u0010\n\u0002\b\u0006\b\u0086\u0081\u0002\u0018\u00002\b\u0012\u0004\u0012\u00020\u00000\u0001B\t\b\u0002¢\u0006\u0004\b\u0002\u0010\u0003j\u0002\b\u0004j\u0002\b\u0005j\u0002\b\u0006¨\u0006\u0007"}, d2 = {"Lcom/heytap/health/menstrual_period/card/CardMode;", "", "<init>", "(Ljava/lang/String;I)V", "CYCLE", "MONTH", "ALL", "menstrual_period_impl_release"}, k = 1, mv = {2, 2, 0}, xi = 48)
+/* loaded from: classes10.dex */
+public final class CardMode {
+    private static final /* synthetic */ EnumEntries $ENTRIES;
+    private static final /* synthetic */ CardMode[] $VALUES;
+    public static final CardMode CYCLE = new CardMode("CYCLE", 0);
+    public static final CardMode MONTH = new CardMode("MONTH", 1);
+    public static final CardMode ALL = new CardMode("ALL", 2);
+
+    private static final /* synthetic */ CardMode[] $values() {
+        return new CardMode[]{CYCLE, MONTH, ALL};
+    }
+
+    static {
+        CardMode[] cardModeArr$values = $values();
+        $VALUES = cardModeArr$values;
+        $ENTRIES = EnumEntriesKt.enumEntries(cardModeArr$values);
+    }
+
+    private CardMode(String str, int i) {
+    }
+
+    @NotNull
+    public static EnumEntries<CardMode> getEntries() {
+        return $ENTRIES;
+    }
+
+    public static CardMode valueOf(String str) {
+        return (CardMode) Enum.valueOf(CardMode.class, str);
+    }
+
+    public static CardMode[] values() {
+        return (CardMode[]) $VALUES.clone();
+    }
+}

@@ -1,0 +1,555 @@
+package androidx.compose.material;
+
+import androidx.compose.animation.core.AnimationSpec;
+import androidx.compose.animation.core.SuspendAnimationKt;
+import androidx.compose.foundation.gestures.DraggableKt;
+import androidx.compose.foundation.gestures.Orientation;
+import androidx.compose.foundation.interaction.MutableInteractionSource;
+import androidx.compose.runtime.SnapshotStateKt;
+import androidx.compose.ui.Modifier;
+import androidx.exifinterface.media.ExifInterface;
+import java.util.concurrent.CancellationException;
+import kotlin.Metadata;
+import kotlin.ResultKt;
+import kotlin.Unit;
+import kotlin.collections.MapsKt;
+import kotlin.coroutines.Continuation;
+import kotlin.coroutines.intrinsics.IntrinsicsKt;
+import kotlin.coroutines.jvm.internal.ContinuationImpl;
+import kotlin.coroutines.jvm.internal.DebugMetadata;
+import kotlin.coroutines.jvm.internal.SuspendLambda;
+import kotlin.jvm.functions.Function0;
+import kotlin.jvm.functions.Function1;
+import kotlin.jvm.functions.Function2;
+import kotlin.jvm.functions.Function3;
+import kotlin.jvm.functions.Function4;
+import kotlin.jvm.internal.Ref;
+import kotlinx.coroutines.BuildersKt__Builders_commonKt;
+import kotlinx.coroutines.CoroutineScope;
+import kotlinx.coroutines.CoroutineScopeKt;
+import kotlinx.coroutines.CoroutineStart;
+import kotlinx.coroutines.Job;
+import kotlinx.coroutines.flow.Flow;
+import kotlinx.coroutines.flow.FlowCollector;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+@Metadata(d1 = {"\u0000d\n\u0000\n\u0002\u0018\u0002\n\u0000\n\u0002\u0010\u0000\n\u0000\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0002\u0010\u0002\n\u0002\u0018\u0002\n\u0000\n\u0002\u0018\u0002\n\u0002\b\u0003\n\u0002\u0018\u0002\n\u0000\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0002\b\u0002\n\u0002\u0018\u0002\n\u0000\n\u0002\u0018\u0002\n\u0000\n\u0002\u0018\u0002\n\u0000\n\u0002\u0010\u000b\n\u0002\b\u0002\n\u0002\u0018\u0002\n\u0002\b\u0004\n\u0002\u0010\u0007\n\u0002\b\u0004\u001a7\u0010\u0000\u001a\b\u0012\u0004\u0012\u0002H\u00020\u0001\"\b\b\u0000\u0010\u0002*\u00020\u00032\u001d\u0010\u0004\u001a\u0019\u0012\n\u0012\b\u0012\u0004\u0012\u0002H\u00020\u0006\u0012\u0004\u0012\u00020\u00070\u0005¢\u0006\u0002\b\bH\u0001\u001a\u0014\u0010\t\u001a\b\u0012\u0004\u0012\u0002H\u00020\n\"\u0004\b\u0000\u0010\u0002H\u0002\u001aF\u0010\u000b\u001a\u00020\u0007\"\u0004\b\u0000\u0010\f2\f\u0010\r\u001a\b\u0012\u0004\u0012\u0002H\f0\u000e2\"\u0010\u000f\u001a\u001e\b\u0001\u0012\u0004\u0012\u0002H\f\u0012\n\u0012\b\u0012\u0004\u0012\u00020\u00070\u0011\u0012\u0006\u0012\u0004\u0018\u00010\u00030\u0010H\u0082@¢\u0006\u0002\u0010\u0012\u001aR\u0010\u0013\u001a\u00020\u0014\"\u0004\b\u0000\u0010\u0002*\u00020\u00142\f\u0010\u0015\u001a\b\u0012\u0004\u0012\u0002H\u00020\u00162\u0006\u0010\u0017\u001a\u00020\u00182\b\b\u0002\u0010\u0019\u001a\u00020\u001a2\b\b\u0002\u0010\u001b\u001a\u00020\u001a2\n\b\u0002\u0010\u001c\u001a\u0004\u0018\u00010\u001d2\b\b\u0002\u0010\u001e\u001a\u00020\u001aH\u0001\u001a0\u0010\u001f\u001a\u00020\u0007\"\u0004\b\u0000\u0010\u0002*\b\u0012\u0004\u0012\u0002H\u00020\u00162\u0006\u0010 \u001a\u0002H\u00022\b\b\u0002\u0010!\u001a\u00020\"H\u0081@¢\u0006\u0002\u0010#\u001a&\u0010$\u001a\u00020\u0007\"\u0004\b\u0000\u0010\u0002*\b\u0012\u0004\u0012\u0002H\u00020\u00162\u0006\u0010 \u001a\u0002H\u0002H\u0081@¢\u0006\u0002\u0010%¨\u0006&"}, d2 = {"DraggableAnchors", "Landroidx/compose/material/DraggableAnchors;", ExifInterface.GPS_DIRECTION_TRUE, "", "builder", "Lkotlin/Function1;", "Landroidx/compose/material/DraggableAnchorsConfig;", "", "Lkotlin/ExtensionFunctionType;", "emptyDraggableAnchors", "Landroidx/compose/material/MapDraggableAnchors;", "restartable", "I", "inputs", "Lkotlin/Function0;", "block", "Lkotlin/Function2;", "Lkotlin/coroutines/Continuation;", "(Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;", "anchoredDraggable", "Landroidx/compose/ui/Modifier;", "state", "Landroidx/compose/material/AnchoredDraggableState;", "orientation", "Landroidx/compose/foundation/gestures/Orientation;", "enabled", "", "reverseDirection", "interactionSource", "Landroidx/compose/foundation/interaction/MutableInteractionSource;", "startDragImmediately", "animateTo", "targetValue", "velocity", "", "(Landroidx/compose/material/AnchoredDraggableState;Ljava/lang/Object;FLkotlin/coroutines/Continuation;)Ljava/lang/Object;", "snapTo", "(Landroidx/compose/material/AnchoredDraggableState;Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;", "material_release"}, k = 2, mv = {1, 8, 0}, xi = 48)
+/* loaded from: classes.dex */
+public final class AnchoredDraggableKt {
+
+    @Metadata(d1 = {"\u0000\u0012\n\u0000\n\u0002\u0010\u0002\n\u0000\n\u0002\u0018\u0002\n\u0000\n\u0002\u0010\u0007\u0010\u0000\u001a\u00020\u0001\"\u0004\b\u0000\u0010\u0002*\u00020\u00032\u0006\u0010\u0004\u001a\u00020\u0005H\u008a@"}, d2 = {"<anonymous>", "", ExifInterface.GPS_DIRECTION_TRUE, "Lkotlinx/coroutines/CoroutineScope;", "velocity", ""}, k = 3, mv = {1, 8, 0}, xi = 48)
+    @DebugMetadata(c = "androidx.compose.material.AnchoredDraggableKt$anchoredDraggable$1", f = "AnchoredDraggable.kt", i = {}, l = {}, m = "invokeSuspend", n = {}, s = {})
+    /* renamed from: androidx.compose.material.AnchoredDraggableKt$anchoredDraggable$1, reason: invalid class name */
+    public static final class AnonymousClass1 extends SuspendLambda implements Function3<CoroutineScope, Float, Continuation<? super Unit>, Object> {
+        final /* synthetic */ AnchoredDraggableState<T> $state;
+        /* synthetic */ float F$0;
+        private /* synthetic */ Object L$0;
+        int label;
+
+        @Metadata(d1 = {"\u0000\f\n\u0000\n\u0002\u0010\u0002\n\u0000\n\u0002\u0018\u0002\u0010\u0000\u001a\u00020\u0001\"\u0004\b\u0000\u0010\u0002*\u00020\u0003H\u008a@"}, d2 = {"<anonymous>", "", ExifInterface.GPS_DIRECTION_TRUE, "Lkotlinx/coroutines/CoroutineScope;"}, k = 3, mv = {1, 8, 0}, xi = 48)
+        @DebugMetadata(c = "androidx.compose.material.AnchoredDraggableKt$anchoredDraggable$1$1", f = "AnchoredDraggable.kt", i = {}, l = {176}, m = "invokeSuspend", n = {}, s = {})
+        /* renamed from: androidx.compose.material.AnchoredDraggableKt$anchoredDraggable$1$1, reason: invalid class name and collision with other inner class name */
+        public static final class C00821 extends SuspendLambda implements Function2<CoroutineScope, Continuation<? super Unit>, Object> {
+            final /* synthetic */ AnchoredDraggableState<T> $state;
+            final /* synthetic */ float $velocity;
+            int label;
+
+            /* JADX WARN: 'super' call moved to the top of the method (can break code semantics) */
+            public C00821(AnchoredDraggableState<T> anchoredDraggableState, float f, Continuation<? super C00821> continuation) {
+                super(2, continuation);
+                this.$state = anchoredDraggableState;
+                this.$velocity = f;
+            }
+
+            @Override // kotlin.coroutines.jvm.internal.BaseContinuationImpl
+            @NotNull
+            public final Continuation<Unit> create(@Nullable Object obj, @NotNull Continuation<?> continuation) {
+                return new C00821(this.$state, this.$velocity, continuation);
+            }
+
+            @Override // kotlin.coroutines.jvm.internal.BaseContinuationImpl
+            @Nullable
+            public final Object invokeSuspend(@NotNull Object obj) {
+                Object coroutine_suspended = IntrinsicsKt.getCOROUTINE_SUSPENDED();
+                int i = this.label;
+                if (i == 0) {
+                    ResultKt.throwOnFailure(obj);
+                    AnchoredDraggableState<T> anchoredDraggableState = this.$state;
+                    float f = this.$velocity;
+                    this.label = 1;
+                    if (anchoredDraggableState.settle(f, this) == coroutine_suspended) {
+                        return coroutine_suspended;
+                    }
+                } else {
+                    if (i != 1) {
+                        throw new IllegalStateException("call to 'resume' before 'invoke' with coroutine");
+                    }
+                    ResultKt.throwOnFailure(obj);
+                }
+                return Unit.INSTANCE;
+            }
+
+            @Override // kotlin.jvm.functions.Function2
+            @Nullable
+            public final Object invoke(@NotNull CoroutineScope coroutineScope, @Nullable Continuation<? super Unit> continuation) {
+                return ((C00821) create(coroutineScope, continuation)).invokeSuspend(Unit.INSTANCE);
+            }
+        }
+
+        /* JADX WARN: 'super' call moved to the top of the method (can break code semantics) */
+        public AnonymousClass1(AnchoredDraggableState<T> anchoredDraggableState, Continuation<? super AnonymousClass1> continuation) {
+            super(3, continuation);
+            this.$state = anchoredDraggableState;
+        }
+
+        @Override // kotlin.jvm.functions.Function3
+        public /* bridge */ /* synthetic */ Object invoke(CoroutineScope coroutineScope, Float f, Continuation<? super Unit> continuation) {
+            return invoke(coroutineScope, f.floatValue(), continuation);
+        }
+
+        @Override // kotlin.coroutines.jvm.internal.BaseContinuationImpl
+        @Nullable
+        public final Object invokeSuspend(@NotNull Object obj) {
+            IntrinsicsKt.getCOROUTINE_SUSPENDED();
+            if (this.label != 0) {
+                throw new IllegalStateException("call to 'resume' before 'invoke' with coroutine");
+            }
+            ResultKt.throwOnFailure(obj);
+            BuildersKt__Builders_commonKt.launch$default((CoroutineScope) this.L$0, null, null, new C00821(this.$state, this.F$0, null), 3, null);
+            return Unit.INSTANCE;
+        }
+
+        @Nullable
+        public final Object invoke(@NotNull CoroutineScope coroutineScope, float f, @Nullable Continuation<? super Unit> continuation) {
+            AnonymousClass1 anonymousClass1 = new AnonymousClass1(this.$state, continuation);
+            anonymousClass1.L$0 = coroutineScope;
+            anonymousClass1.F$0 = f;
+            return anonymousClass1.invokeSuspend(Unit.INSTANCE);
+        }
+    }
+
+    /* JADX INFO: Add missing generic type declarations: [T] */
+    @Metadata(d1 = {"\u0000\u0014\n\u0000\n\u0002\u0010\u0002\n\u0000\n\u0002\u0018\u0002\n\u0000\n\u0002\u0018\u0002\n\u0000\u0010\u0000\u001a\u00020\u0001\"\u0004\b\u0000\u0010\u0002*\u00020\u00032\f\u0010\u0004\u001a\b\u0012\u0004\u0012\u0002H\u00020\u00052\u0006\u0010\u0006\u001a\u0002H\u0002H\u008a@"}, d2 = {"<anonymous>", "", ExifInterface.GPS_DIRECTION_TRUE, "Landroidx/compose/material/AnchoredDragScope;", "anchors", "Landroidx/compose/material/DraggableAnchors;", "latestTarget"}, k = 3, mv = {1, 8, 0}, xi = 48)
+    @DebugMetadata(c = "androidx.compose.material.AnchoredDraggableKt$animateTo$2", f = "AnchoredDraggable.kt", i = {}, l = {696}, m = "invokeSuspend", n = {}, s = {})
+    /* renamed from: androidx.compose.material.AnchoredDraggableKt$animateTo$2, reason: invalid class name */
+    public static final class AnonymousClass2<T> extends SuspendLambda implements Function4<AnchoredDragScope, DraggableAnchors<T>, T, Continuation<? super Unit>, Object> {
+        final /* synthetic */ AnchoredDraggableState<T> $this_animateTo;
+        final /* synthetic */ float $velocity;
+        private /* synthetic */ Object L$0;
+        /* synthetic */ Object L$1;
+        /* synthetic */ Object L$2;
+        int label;
+
+        /* JADX WARN: 'super' call moved to the top of the method (can break code semantics) */
+        public AnonymousClass2(AnchoredDraggableState<T> anchoredDraggableState, float f, Continuation<? super AnonymousClass2> continuation) {
+            super(4, continuation);
+            this.$this_animateTo = anchoredDraggableState;
+            this.$velocity = f;
+        }
+
+        @Nullable
+        public final Object invoke(@NotNull AnchoredDragScope anchoredDragScope, @NotNull DraggableAnchors<T> draggableAnchors, T t, @Nullable Continuation<? super Unit> continuation) {
+            AnonymousClass2 anonymousClass2 = new AnonymousClass2(this.$this_animateTo, this.$velocity, continuation);
+            anonymousClass2.L$0 = anchoredDragScope;
+            anonymousClass2.L$1 = draggableAnchors;
+            anonymousClass2.L$2 = t;
+            return anonymousClass2.invokeSuspend(Unit.INSTANCE);
+        }
+
+        /* JADX WARN: Multi-variable type inference failed */
+        @Override // kotlin.coroutines.jvm.internal.BaseContinuationImpl
+        @Nullable
+        public final Object invokeSuspend(@NotNull Object obj) {
+            Object coroutine_suspended = IntrinsicsKt.getCOROUTINE_SUSPENDED();
+            int i = this.label;
+            if (i == 0) {
+                ResultKt.throwOnFailure(obj);
+                final AnchoredDragScope anchoredDragScope = (AnchoredDragScope) this.L$0;
+                float fPositionOf = ((DraggableAnchors) this.L$1).positionOf(this.L$2);
+                if (!Float.isNaN(fPositionOf)) {
+                    final Ref.FloatRef floatRef = new Ref.FloatRef();
+                    float offset = Float.isNaN(this.$this_animateTo.getOffset()) ? 0.0f : this.$this_animateTo.getOffset();
+                    floatRef.element = offset;
+                    float f = this.$velocity;
+                    AnimationSpec<Float> animationSpec = this.$this_animateTo.getAnimationSpec();
+                    Function2<Float, Float, Unit> function2 = new Function2<Float, Float, Unit>() { // from class: androidx.compose.material.AnchoredDraggableKt.animateTo.2.1
+                        /* JADX WARN: 'super' call moved to the top of the method (can break code semantics) */
+                        {
+                            super(2);
+                        }
+
+                        @Override // kotlin.jvm.functions.Function2
+                        public /* bridge */ /* synthetic */ Unit invoke(Float f2, Float f3) {
+                            invoke(f2.floatValue(), f3.floatValue());
+                            return Unit.INSTANCE;
+                        }
+
+                        public final void invoke(float f2, float f3) {
+                            anchoredDragScope.dragTo(f2, f3);
+                            floatRef.element = f2;
+                        }
+                    };
+                    this.L$0 = null;
+                    this.L$1 = null;
+                    this.label = 1;
+                    if (SuspendAnimationKt.animate(offset, fPositionOf, f, animationSpec, function2, this) == coroutine_suspended) {
+                        return coroutine_suspended;
+                    }
+                }
+            } else {
+                if (i != 1) {
+                    throw new IllegalStateException("call to 'resume' before 'invoke' with coroutine");
+                }
+                ResultKt.throwOnFailure(obj);
+            }
+            return Unit.INSTANCE;
+        }
+
+        /* JADX WARN: Multi-variable type inference failed */
+        @Override // kotlin.jvm.functions.Function4
+        public /* bridge */ /* synthetic */ Object invoke(AnchoredDragScope anchoredDragScope, Object obj, Object obj2, Continuation<? super Unit> continuation) {
+            return invoke(anchoredDragScope, (DraggableAnchors<DraggableAnchors<T>>) obj, (DraggableAnchors<T>) obj2, continuation);
+        }
+    }
+
+    @Metadata(k = 3, mv = {1, 8, 0}, xi = 48)
+    @DebugMetadata(c = "androidx.compose.material.AnchoredDraggableKt", f = "AnchoredDraggable.kt", i = {}, l = {732}, m = "restartable", n = {}, s = {})
+    /* renamed from: androidx.compose.material.AnchoredDraggableKt$restartable$1, reason: invalid class name and case insensitive filesystem */
+    public static final class C08571<I> extends ContinuationImpl {
+        int label;
+        /* synthetic */ Object result;
+
+        public C08571(Continuation<? super C08571> continuation) {
+            super(continuation);
+        }
+
+        @Override // kotlin.coroutines.jvm.internal.BaseContinuationImpl
+        @Nullable
+        public final Object invokeSuspend(@NotNull Object obj) {
+            this.result = obj;
+            this.label |= Integer.MIN_VALUE;
+            return AnchoredDraggableKt.restartable(null, null, this);
+        }
+    }
+
+    @Metadata(d1 = {"\u0000\f\n\u0000\n\u0002\u0010\u0002\n\u0000\n\u0002\u0018\u0002\u0010\u0000\u001a\u00020\u0001\"\u0004\b\u0000\u0010\u0002*\u00020\u0003H\u008a@"}, d2 = {"<anonymous>", "", "I", "Lkotlinx/coroutines/CoroutineScope;"}, k = 3, mv = {1, 8, 0}, xi = 48)
+    @DebugMetadata(c = "androidx.compose.material.AnchoredDraggableKt$restartable$2", f = "AnchoredDraggable.kt", i = {}, l = {735}, m = "invokeSuspend", n = {}, s = {})
+    /* renamed from: androidx.compose.material.AnchoredDraggableKt$restartable$2, reason: invalid class name and case insensitive filesystem */
+    public static final class C08582 extends SuspendLambda implements Function2<CoroutineScope, Continuation<? super Unit>, Object> {
+        final /* synthetic */ Function2<I, Continuation<? super Unit>, Object> $block;
+        final /* synthetic */ Function0<I> $inputs;
+        private /* synthetic */ Object L$0;
+        int label;
+
+        @Metadata(d1 = {"\u0000\n\n\u0000\n\u0002\u0010\u0002\n\u0002\b\u0004\u0010\u0000\u001a\u00020\u0001\"\u0004\b\u0000\u0010\u00022\u0006\u0010\u0003\u001a\u0002H\u0002H\u008a@¢\u0006\u0004\b\u0004\u0010\u0005"}, d2 = {"<anonymous>", "", "I", "latestInputs", "emit", "(Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"}, k = 3, mv = {1, 8, 0}, xi = 48)
+        /* renamed from: androidx.compose.material.AnchoredDraggableKt$restartable$2$1, reason: invalid class name */
+        public static final class AnonymousClass1<T> implements FlowCollector {
+            final /* synthetic */ CoroutineScope $$this$coroutineScope;
+            final /* synthetic */ Function2<I, Continuation<? super Unit>, Object> $block;
+            final /* synthetic */ Ref.ObjectRef<Job> $previousDrag;
+
+            @Metadata(d1 = {"\u0000\f\n\u0000\n\u0002\u0010\u0002\n\u0000\n\u0002\u0018\u0002\u0010\u0000\u001a\u00020\u0001\"\u0004\b\u0000\u0010\u0002*\u00020\u0003H\u008a@"}, d2 = {"<anonymous>", "", "I", "Lkotlinx/coroutines/CoroutineScope;"}, k = 3, mv = {1, 8, 0}, xi = 48)
+            @DebugMetadata(c = "androidx.compose.material.AnchoredDraggableKt$restartable$2$1$2", f = "AnchoredDraggable.kt", i = {}, l = {741}, m = "invokeSuspend", n = {}, s = {})
+            /* renamed from: androidx.compose.material.AnchoredDraggableKt$restartable$2$1$2, reason: invalid class name and collision with other inner class name */
+            public static final class C00832 extends SuspendLambda implements Function2<CoroutineScope, Continuation<? super Unit>, Object> {
+                final /* synthetic */ CoroutineScope $$this$coroutineScope;
+                final /* synthetic */ Function2<I, Continuation<? super Unit>, Object> $block;
+                final /* synthetic */ I $latestInputs;
+                int label;
+
+                /* JADX WARN: 'super' call moved to the top of the method (can break code semantics) */
+                /* JADX WARN: Multi-variable type inference failed */
+                public C00832(Function2<? super I, ? super Continuation<? super Unit>, ? extends Object> function2, I i, CoroutineScope coroutineScope, Continuation<? super C00832> continuation) {
+                    super(2, continuation);
+                    this.$block = function2;
+                    this.$latestInputs = i;
+                    this.$$this$coroutineScope = coroutineScope;
+                }
+
+                @Override // kotlin.coroutines.jvm.internal.BaseContinuationImpl
+                @NotNull
+                public final Continuation<Unit> create(@Nullable Object obj, @NotNull Continuation<?> continuation) {
+                    return new C00832(this.$block, this.$latestInputs, this.$$this$coroutineScope, continuation);
+                }
+
+                @Override // kotlin.coroutines.jvm.internal.BaseContinuationImpl
+                @Nullable
+                public final Object invokeSuspend(@NotNull Object obj) {
+                    Object coroutine_suspended = IntrinsicsKt.getCOROUTINE_SUSPENDED();
+                    int i = this.label;
+                    if (i == 0) {
+                        ResultKt.throwOnFailure(obj);
+                        Function2<I, Continuation<? super Unit>, Object> function2 = this.$block;
+                        I i2 = this.$latestInputs;
+                        this.label = 1;
+                        if (function2.invoke(i2, this) == coroutine_suspended) {
+                            return coroutine_suspended;
+                        }
+                    } else {
+                        if (i != 1) {
+                            throw new IllegalStateException("call to 'resume' before 'invoke' with coroutine");
+                        }
+                        ResultKt.throwOnFailure(obj);
+                    }
+                    CoroutineScopeKt.cancel(this.$$this$coroutineScope, new AnchoredDragFinishedSignal());
+                    return Unit.INSTANCE;
+                }
+
+                @Override // kotlin.jvm.functions.Function2
+                @Nullable
+                public final Object invoke(@NotNull CoroutineScope coroutineScope, @Nullable Continuation<? super Unit> continuation) {
+                    return ((C00832) create(coroutineScope, continuation)).invokeSuspend(Unit.INSTANCE);
+                }
+            }
+
+            /* JADX WARN: Multi-variable type inference failed */
+            public AnonymousClass1(Ref.ObjectRef<Job> objectRef, CoroutineScope coroutineScope, Function2<? super I, ? super Continuation<? super Unit>, ? extends Object> function2) {
+                this.$previousDrag = objectRef;
+                this.$$this$coroutineScope = coroutineScope;
+                this.$block = function2;
+            }
+
+            /* JADX WARN: Removed duplicated region for block: B:7:0x0013  */
+            @Override // kotlinx.coroutines.flow.FlowCollector
+            @Nullable
+            /*
+                Code decompiled incorrectly, please refer to instructions dump.
+            */
+            public final Object emit(I i, @NotNull Continuation<? super Unit> continuation) {
+                AnchoredDraggableKt$restartable$2$1$emit$1 anchoredDraggableKt$restartable$2$1$emit$1;
+                Object obj;
+                if (continuation instanceof AnchoredDraggableKt$restartable$2$1$emit$1) {
+                    anchoredDraggableKt$restartable$2$1$emit$1 = (AnchoredDraggableKt$restartable$2$1$emit$1) continuation;
+                    int i2 = anchoredDraggableKt$restartable$2$1$emit$1.label;
+                    if ((i2 & Integer.MIN_VALUE) != 0) {
+                        anchoredDraggableKt$restartable$2$1$emit$1.label = i2 - Integer.MIN_VALUE;
+                    } else {
+                        anchoredDraggableKt$restartable$2$1$emit$1 = new AnchoredDraggableKt$restartable$2$1$emit$1(this, continuation);
+                    }
+                }
+                Object obj2 = anchoredDraggableKt$restartable$2$1$emit$1.result;
+                Object coroutine_suspended = IntrinsicsKt.getCOROUTINE_SUSPENDED();
+                int i3 = anchoredDraggableKt$restartable$2$1$emit$1.label;
+                if (i3 == 0) {
+                    ResultKt.throwOnFailure(obj2);
+                    Job job = this.$previousDrag.element;
+                    obj = i;
+                    if (job != null) {
+                        job.cancel((CancellationException) new AnchoredDragFinishedSignal());
+                        anchoredDraggableKt$restartable$2$1$emit$1.L$0 = this;
+                        anchoredDraggableKt$restartable$2$1$emit$1.L$1 = i;
+                        anchoredDraggableKt$restartable$2$1$emit$1.L$2 = job;
+                        anchoredDraggableKt$restartable$2$1$emit$1.label = 1;
+                        obj = i;
+                        if (job.join(anchoredDraggableKt$restartable$2$1$emit$1) == coroutine_suspended) {
+                            return coroutine_suspended;
+                        }
+                    }
+                } else {
+                    if (i3 != 1) {
+                        throw new IllegalStateException("call to 'resume' before 'invoke' with coroutine");
+                    }
+                    Object obj3 = anchoredDraggableKt$restartable$2$1$emit$1.L$1;
+                    this = (AnonymousClass1) anchoredDraggableKt$restartable$2$1$emit$1.L$0;
+                    ResultKt.throwOnFailure(obj2);
+                    obj = obj3;
+                }
+                Ref.ObjectRef<Job> objectRef = this.$previousDrag;
+                CoroutineScope coroutineScope = this.$$this$coroutineScope;
+                objectRef.element = (T) BuildersKt__Builders_commonKt.launch$default(coroutineScope, null, CoroutineStart.UNDISPATCHED, new C00832(this.$block, obj, coroutineScope, null), 1, null);
+                return Unit.INSTANCE;
+            }
+        }
+
+        /* JADX WARN: 'super' call moved to the top of the method (can break code semantics) */
+        /* JADX WARN: Multi-variable type inference failed */
+        public C08582(Function0<? extends I> function0, Function2<? super I, ? super Continuation<? super Unit>, ? extends Object> function2, Continuation<? super C08582> continuation) {
+            super(2, continuation);
+            this.$inputs = function0;
+            this.$block = function2;
+        }
+
+        @Override // kotlin.coroutines.jvm.internal.BaseContinuationImpl
+        @NotNull
+        public final Continuation<Unit> create(@Nullable Object obj, @NotNull Continuation<?> continuation) {
+            C08582 c08582 = new C08582(this.$inputs, this.$block, continuation);
+            c08582.L$0 = obj;
+            return c08582;
+        }
+
+        @Override // kotlin.coroutines.jvm.internal.BaseContinuationImpl
+        @Nullable
+        public final Object invokeSuspend(@NotNull Object obj) {
+            Object coroutine_suspended = IntrinsicsKt.getCOROUTINE_SUSPENDED();
+            int i = this.label;
+            if (i == 0) {
+                ResultKt.throwOnFailure(obj);
+                CoroutineScope coroutineScope = (CoroutineScope) this.L$0;
+                Ref.ObjectRef objectRef = new Ref.ObjectRef();
+                Flow flowSnapshotFlow = SnapshotStateKt.snapshotFlow(this.$inputs);
+                AnonymousClass1 anonymousClass1 = new AnonymousClass1(objectRef, coroutineScope, this.$block);
+                this.label = 1;
+                if (flowSnapshotFlow.collect(anonymousClass1, this) == coroutine_suspended) {
+                    return coroutine_suspended;
+                }
+            } else {
+                if (i != 1) {
+                    throw new IllegalStateException("call to 'resume' before 'invoke' with coroutine");
+                }
+                ResultKt.throwOnFailure(obj);
+            }
+            return Unit.INSTANCE;
+        }
+
+        @Override // kotlin.jvm.functions.Function2
+        @Nullable
+        public final Object invoke(@NotNull CoroutineScope coroutineScope, @Nullable Continuation<? super Unit> continuation) {
+            return ((C08582) create(coroutineScope, continuation)).invokeSuspend(Unit.INSTANCE);
+        }
+    }
+
+    /* JADX INFO: Add missing generic type declarations: [T] */
+    @Metadata(d1 = {"\u0000\u0014\n\u0000\n\u0002\u0010\u0002\n\u0000\n\u0002\u0018\u0002\n\u0000\n\u0002\u0018\u0002\n\u0000\u0010\u0000\u001a\u00020\u0001\"\u0004\b\u0000\u0010\u0002*\u00020\u00032\f\u0010\u0004\u001a\b\u0012\u0004\u0012\u0002H\u00020\u00052\u0006\u0010\u0006\u001a\u0002H\u0002H\u008a@"}, d2 = {"<anonymous>", "", ExifInterface.GPS_DIRECTION_TRUE, "Landroidx/compose/material/AnchoredDragScope;", "anchors", "Landroidx/compose/material/DraggableAnchors;", "latestTarget"}, k = 3, mv = {1, 8, 0}, xi = 48)
+    @DebugMetadata(c = "androidx.compose.material.AnchoredDraggableKt$snapTo$2", f = "AnchoredDraggable.kt", i = {}, l = {}, m = "invokeSuspend", n = {}, s = {})
+    /* renamed from: androidx.compose.material.AnchoredDraggableKt$snapTo$2, reason: invalid class name and case insensitive filesystem */
+    public static final class C08592<T> extends SuspendLambda implements Function4<AnchoredDragScope, DraggableAnchors<T>, T, Continuation<? super Unit>, Object> {
+        private /* synthetic */ Object L$0;
+        /* synthetic */ Object L$1;
+        /* synthetic */ Object L$2;
+        int label;
+
+        public C08592(Continuation<? super C08592> continuation) {
+            super(4, continuation);
+        }
+
+        @Nullable
+        public final Object invoke(@NotNull AnchoredDragScope anchoredDragScope, @NotNull DraggableAnchors<T> draggableAnchors, T t, @Nullable Continuation<? super Unit> continuation) {
+            C08592 c08592 = new C08592(continuation);
+            c08592.L$0 = anchoredDragScope;
+            c08592.L$1 = draggableAnchors;
+            c08592.L$2 = t;
+            return c08592.invokeSuspend(Unit.INSTANCE);
+        }
+
+        /* JADX WARN: Multi-variable type inference failed */
+        @Override // kotlin.coroutines.jvm.internal.BaseContinuationImpl
+        @Nullable
+        public final Object invokeSuspend(@NotNull Object obj) {
+            IntrinsicsKt.getCOROUTINE_SUSPENDED();
+            if (this.label != 0) {
+                throw new IllegalStateException("call to 'resume' before 'invoke' with coroutine");
+            }
+            ResultKt.throwOnFailure(obj);
+            AnchoredDragScope anchoredDragScope = (AnchoredDragScope) this.L$0;
+            float fPositionOf = ((DraggableAnchors) this.L$1).positionOf(this.L$2);
+            if (!Float.isNaN(fPositionOf)) {
+                AnchoredDragScope.dragTo$default(anchoredDragScope, fPositionOf, 0.0f, 2, null);
+            }
+            return Unit.INSTANCE;
+        }
+
+        /* JADX WARN: Multi-variable type inference failed */
+        @Override // kotlin.jvm.functions.Function4
+        public /* bridge */ /* synthetic */ Object invoke(AnchoredDragScope anchoredDragScope, Object obj, Object obj2, Continuation<? super Unit> continuation) {
+            return invoke(anchoredDragScope, (DraggableAnchors<DraggableAnchors<T>>) obj, (DraggableAnchors<T>) obj2, continuation);
+        }
+    }
+
+    @ExperimentalMaterialApi
+    @NotNull
+    public static final <T> DraggableAnchors<T> DraggableAnchors(@NotNull Function1<? super DraggableAnchorsConfig<T>, Unit> function1) {
+        DraggableAnchorsConfig draggableAnchorsConfig = new DraggableAnchorsConfig();
+        function1.invoke(draggableAnchorsConfig);
+        return new MapDraggableAnchors(draggableAnchorsConfig.getAnchors$material_release());
+    }
+
+    @ExperimentalMaterialApi
+    @NotNull
+    public static final <T> Modifier anchoredDraggable(@NotNull Modifier modifier, @NotNull AnchoredDraggableState<T> anchoredDraggableState, @NotNull Orientation orientation, boolean z, boolean z2, @Nullable MutableInteractionSource mutableInteractionSource, boolean z3) {
+        return DraggableKt.draggable$default(modifier, anchoredDraggableState.getDraggableState(), orientation, z, mutableInteractionSource, z3, null, new AnonymousClass1(anchoredDraggableState, null), z2, 32, null);
+    }
+
+    public static /* synthetic */ Modifier anchoredDraggable$default(Modifier modifier, AnchoredDraggableState anchoredDraggableState, Orientation orientation, boolean z, boolean z2, MutableInteractionSource mutableInteractionSource, boolean z3, int i, Object obj) {
+        if ((i & 4) != 0) {
+            z = true;
+        }
+        boolean z4 = z;
+        if ((i & 8) != 0) {
+            z2 = false;
+        }
+        boolean z5 = z2;
+        if ((i & 16) != 0) {
+            mutableInteractionSource = null;
+        }
+        MutableInteractionSource mutableInteractionSource2 = mutableInteractionSource;
+        if ((i & 32) != 0) {
+            z3 = anchoredDraggableState.isAnimationRunning();
+        }
+        return anchoredDraggable(modifier, anchoredDraggableState, orientation, z4, z5, mutableInteractionSource2, z3);
+    }
+
+    @ExperimentalMaterialApi
+    @Nullable
+    public static final <T> Object animateTo(@NotNull AnchoredDraggableState<T> anchoredDraggableState, T t, float f, @NotNull Continuation<? super Unit> continuation) {
+        Object objAnchoredDrag$default = AnchoredDraggableState.anchoredDrag$default(anchoredDraggableState, t, null, new AnonymousClass2(anchoredDraggableState, f, null), continuation, 2, null);
+        return objAnchoredDrag$default == IntrinsicsKt.getCOROUTINE_SUSPENDED() ? objAnchoredDrag$default : Unit.INSTANCE;
+    }
+
+    public static /* synthetic */ Object animateTo$default(AnchoredDraggableState anchoredDraggableState, Object obj, float f, Continuation continuation, int i, Object obj2) {
+        if ((i & 2) != 0) {
+            f = anchoredDraggableState.getLastVelocity();
+        }
+        return animateTo(anchoredDraggableState, obj, f, continuation);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public static final <T> MapDraggableAnchors<T> emptyDraggableAnchors() {
+        return new MapDraggableAnchors<>(MapsKt.emptyMap());
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    /* JADX WARN: Removed duplicated region for block: B:7:0x0013  */
+    /*
+        Code decompiled incorrectly, please refer to instructions dump.
+    */
+    public static final <I> Object restartable(Function0<? extends I> function0, Function2<? super I, ? super Continuation<? super Unit>, ? extends Object> function2, Continuation<? super Unit> continuation) {
+        C08571 c08571;
+        if (continuation instanceof C08571) {
+            c08571 = (C08571) continuation;
+            int i = c08571.label;
+            if ((i & Integer.MIN_VALUE) != 0) {
+                c08571.label = i - Integer.MIN_VALUE;
+            } else {
+                c08571 = new C08571(continuation);
+            }
+        }
+        Object obj = c08571.result;
+        Object coroutine_suspended = IntrinsicsKt.getCOROUTINE_SUSPENDED();
+        int i2 = c08571.label;
+        try {
+            if (i2 == 0) {
+                ResultKt.throwOnFailure(obj);
+                C08582 c08582 = new C08582(function0, function2, null);
+                c08571.label = 1;
+                if (CoroutineScopeKt.coroutineScope(c08582, c08571) == coroutine_suspended) {
+                    return coroutine_suspended;
+                }
+            } else {
+                if (i2 != 1) {
+                    throw new IllegalStateException("call to 'resume' before 'invoke' with coroutine");
+                }
+                ResultKt.throwOnFailure(obj);
+            }
+        } catch (AnchoredDragFinishedSignal unused) {
+        }
+        return Unit.INSTANCE;
+    }
+
+    @ExperimentalMaterialApi
+    @Nullable
+    public static final <T> Object snapTo(@NotNull AnchoredDraggableState<T> anchoredDraggableState, T t, @NotNull Continuation<? super Unit> continuation) {
+        Object objAnchoredDrag$default = AnchoredDraggableState.anchoredDrag$default(anchoredDraggableState, t, null, new C08592(null), continuation, 2, null);
+        return objAnchoredDrag$default == IntrinsicsKt.getCOROUTINE_SUSPENDED() ? objAnchoredDrag$default : Unit.INSTANCE;
+    }
+}

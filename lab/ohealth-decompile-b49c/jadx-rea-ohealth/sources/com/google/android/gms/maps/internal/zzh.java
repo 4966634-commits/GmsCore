@@ -1,0 +1,34 @@
+package com.google.android.gms.maps.internal;
+
+import android.os.Parcel;
+import android.os.RemoteException;
+import com.google.android.gms.dynamic.IObjectWrapper;
+import com.oplus.aiunit.vision.cyq;
+
+/* loaded from: classes3.dex */
+public abstract class zzh extends com.google.android.gms.internal.maps.zzb implements zzi {
+    public zzh() {
+        super("com.google.android.gms.maps.internal.IInfoWindowAdapter");
+    }
+
+    @Override // com.google.android.gms.internal.maps.zzb
+    public final boolean zza(int i, Parcel parcel, Parcel parcel2, int i2) throws RemoteException {
+        if (i == 1) {
+            com.google.android.gms.internal.maps.zzad zzadVarZzb = com.google.android.gms.internal.maps.zzac.zzb(parcel.readStrongBinder());
+            cyq.c(parcel);
+            IObjectWrapper iObjectWrapperZzc = zzc(zzadVarZzb);
+            parcel2.writeNoException();
+            cyq.e(parcel2, iObjectWrapperZzc);
+        } else {
+            if (i != 2) {
+                return false;
+            }
+            com.google.android.gms.internal.maps.zzad zzadVarZzb2 = com.google.android.gms.internal.maps.zzac.zzb(parcel.readStrongBinder());
+            cyq.c(parcel);
+            IObjectWrapper iObjectWrapperZzb = zzb(zzadVarZzb2);
+            parcel2.writeNoException();
+            cyq.e(parcel2, iObjectWrapperZzb);
+        }
+        return true;
+    }
+}

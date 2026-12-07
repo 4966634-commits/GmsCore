@@ -1,0 +1,63 @@
+package com.heytap.health.settings.watch.sporthealthsettings2.ui;
+
+import com.heytap.health.device_settings.health.SportHealthSetting;
+import kotlin.Metadata;
+import kotlin.ResultKt;
+import kotlin.Unit;
+import kotlin.coroutines.Continuation;
+import kotlin.coroutines.intrinsics.IntrinsicsKt;
+import kotlin.coroutines.jvm.internal.DebugMetadata;
+import kotlin.coroutines.jvm.internal.SuspendLambda;
+import kotlin.jvm.functions.Function2;
+
+@Metadata(d1 = {"\u0000\b\n\u0000\n\u0002\u0010\u000b\n\u0000\u0010\u0000\u001a\u00020\u00012\u0006\u0010\u0002\u001a\u00020\u0001H\n"}, d2 = {"<anonymous>", "", "it"}, k = 3, mv = {2, 2, 0}, xi = 48)
+@DebugMetadata(c = "com.heytap.health.settings.watch.sporthealthsettings2.ui.DailyActivityNofifyFragment$showScreen$1$4$2", f = "DailyActivityNofifyUI.kt", i = {0}, l = {72}, m = "invokeSuspend", n = {"it"}, s = {"Z$0"})
+/* loaded from: classes11.dex */
+public final class DailyActivityNofifyFragment$showScreen$1$4$2 extends SuspendLambda implements Function2<Boolean, Continuation<? super Boolean>, Object> {
+    /* synthetic */ boolean Z$0;
+    int label;
+    final /* synthetic */ DailyActivityNofifyFragment this$0;
+
+    /* JADX WARN: 'super' call moved to the top of the method (can break code semantics) */
+    public DailyActivityNofifyFragment$showScreen$1$4$2(DailyActivityNofifyFragment dailyActivityNofifyFragment, Continuation<? super DailyActivityNofifyFragment$showScreen$1$4$2> continuation) {
+        super(2, continuation);
+        this.this$0 = dailyActivityNofifyFragment;
+    }
+
+    @Override // kotlin.coroutines.jvm.internal.BaseContinuationImpl
+    public final Continuation<Unit> create(Object obj, Continuation<?> continuation) {
+        DailyActivityNofifyFragment$showScreen$1$4$2 dailyActivityNofifyFragment$showScreen$1$4$2 = new DailyActivityNofifyFragment$showScreen$1$4$2(this.this$0, continuation);
+        dailyActivityNofifyFragment$showScreen$1$4$2.Z$0 = ((Boolean) obj).booleanValue();
+        return dailyActivityNofifyFragment$showScreen$1$4$2;
+    }
+
+    @Override // kotlin.jvm.functions.Function2
+    public /* bridge */ /* synthetic */ Object invoke(Boolean bool, Continuation<? super Boolean> continuation) {
+        return invoke(bool.booleanValue(), continuation);
+    }
+
+    @Override // kotlin.coroutines.jvm.internal.BaseContinuationImpl
+    public final Object invokeSuspend(Object obj) {
+        boolean z = this.Z$0;
+        Object coroutine_suspended = IntrinsicsKt.getCOROUTINE_SUSPENDED();
+        int i = this.label;
+        if (i != 0) {
+            if (i != 1) {
+                throw new IllegalStateException("call to 'resume' before 'invoke' with coroutine");
+            }
+            ResultKt.throwOnFailure(obj);
+            return obj;
+        }
+        ResultKt.throwOnFailure(obj);
+        DailyActivityNofifyViewModel dailyActivityNofifyViewModelQ0 = this.this$0.q0();
+        SportHealthSetting sportHealthSetting = SportHealthSetting.HEALTH_WEEK_REPORT_ENABLE;
+        this.Z$0 = z;
+        this.label = 1;
+        Object objE0 = dailyActivityNofifyViewModelQ0.E0(sportHealthSetting, z, this);
+        return objE0 == coroutine_suspended ? coroutine_suspended : objE0;
+    }
+
+    public final Object invoke(boolean z, Continuation<? super Boolean> continuation) {
+        return ((DailyActivityNofifyFragment$showScreen$1$4$2) create(Boolean.valueOf(z), continuation)).invokeSuspend(Unit.INSTANCE);
+    }
+}

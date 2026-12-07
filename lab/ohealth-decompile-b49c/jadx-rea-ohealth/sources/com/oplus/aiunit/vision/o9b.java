@@ -1,0 +1,27 @@
+package com.oplus.aiunit.vision;
+
+/* loaded from: classes7.dex */
+public class o9b {
+    public final String a;
+    public final float b;
+    public final float c;
+
+    public o9b(String str, float f, float f2) {
+        this.a = str;
+        this.c = f2;
+        this.b = f;
+    }
+
+    public boolean a(String str) {
+        if (this.a.equalsIgnoreCase(str)) {
+            return true;
+        }
+        if (fao.n(this.a, "\r")) {
+            String str2 = this.a;
+            if (str2.substring(0, str2.length() - 1).equalsIgnoreCase(str)) {
+                return true;
+            }
+        }
+        return false;
+    }
+}

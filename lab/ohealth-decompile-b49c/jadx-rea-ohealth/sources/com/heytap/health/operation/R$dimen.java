@@ -1,0 +1,80 @@
+package com.heytap.health.operation;
+
+/* loaded from: classes10.dex */
+public final class R$dimen {
+    public static final int operation_medal_detail_context_size = 2131168177;
+    public static final int operation_medal_detail_context_top = 2131168178;
+    public static final int operation_medal_detail_share_bottom = 2131168179;
+    public static final int operation_medal_detail_share_height = 2131168180;
+    public static final int operation_medal_detail_share_width = 2131168181;
+    public static final int operation_medal_detail_time_size = 2131168182;
+    public static final int operation_medal_detail_time_top = 2131168183;
+    public static final int operation_medal_detail_title = 2131168184;
+    public static final int operation_medal_detail_title_top = 2131168185;
+    public static final int operation_medal_dimen_1 = 2131168186;
+    public static final int operation_medal_dimen_10 = 2131168187;
+    public static final int operation_medal_dimen_12 = 2131168188;
+    public static final int operation_medal_dimen_14 = 2131168189;
+    public static final int operation_medal_dimen_16 = 2131168190;
+    public static final int operation_medal_dimen_162 = 2131168191;
+    public static final int operation_medal_dimen_2 = 2131168192;
+    public static final int operation_medal_dimen_21 = 2131168193;
+    public static final int operation_medal_dimen_22 = 2131168194;
+    public static final int operation_medal_dimen_24 = 2131168195;
+    public static final int operation_medal_dimen_28 = 2131168196;
+    public static final int operation_medal_dimen_3 = 2131168197;
+    public static final int operation_medal_dimen_30 = 2131168198;
+    public static final int operation_medal_dimen_32 = 2131168199;
+    public static final int operation_medal_dimen_33 = 2131168200;
+    public static final int operation_medal_dimen_34 = 2131168201;
+    public static final int operation_medal_dimen_4 = 2131168202;
+    public static final int operation_medal_dimen_41 = 2131168203;
+    public static final int operation_medal_dimen_48 = 2131168204;
+    public static final int operation_medal_dimen_50 = 2131168205;
+    public static final int operation_medal_dimen_578 = 2131168206;
+    public static final int operation_medal_dimen_6 = 2131168207;
+    public static final int operation_medal_dimen_65 = 2131168208;
+    public static final int operation_medal_dimen_8 = 2131168209;
+    public static final int operation_medal_dimen_9 = 2131168210;
+    public static final int operation_medal_error_image_height = 2131168211;
+    public static final int operation_medal_error_image_width = 2131168212;
+    public static final int operation_medal_get_share_icon_height = 2131168213;
+    public static final int operation_medal_get_share_icon_width = 2131168214;
+    public static final int operation_medal_icon_size = 2131168215;
+    public static final int operation_medal_iv_height = 2131168216;
+    public static final int operation_medal_iv_left = 2131168217;
+    public static final int operation_medal_line_height = 2131168218;
+    public static final int operation_medal_main_title_size = 2131168219;
+    public static final int operation_medal_margin_right = 2131168220;
+    public static final int operation_medal_share_bg_top = 2131168221;
+    public static final int operation_medal_share_view_height = 2131168222;
+    public static final int operation_medal_share_view_width = 2131168223;
+    public static final int operation_medal_subheading_size = 2131168224;
+    public static final int operation_medal_title_bottom = 2131168225;
+    public static final int operation_medal_title_size = 2131168226;
+    public static final int operation_medal_title_top = 2131168227;
+    public static final int operation_medal_user_icon_height = 2131168228;
+    public static final int operation_medal_user_icon_width = 2131168229;
+    public static final int operation_medal_video_height = 2131168230;
+    public static final int operation_medal_video_margin_top = 2131168231;
+    public static final int operation_medal_video_width = 2131168232;
+    public static final int operation_medal_wall_achievement_height = 2131168233;
+    public static final int operation_medal_wall_achievement_top = 2131168234;
+    public static final int operation_medal_wall_achievement_width = 2131168235;
+    public static final int operation_medal_wall_logo_icon = 2131168236;
+    public static final int operation_medal_wall_shall_context_width = 2131168237;
+    public static final int operation_medal_wall_shall_margin_top = 2131168238;
+    public static final int operation_medal_wall_shell_min_height = 2131168239;
+    public static final int operation_medal_wall_title_centre_size = 2131168240;
+    public static final int operation_medal_wall_title_height = 2131168241;
+    public static final int operation_medal_wall_title_margin_left = 2131168242;
+    public static final int operation_medal_wall_title_size = 2131168243;
+    public static final int operation_medal_wall_user_icon = 2131168244;
+    public static final int operation_medal_wall_user_icon_top = 2131168245;
+    public static final int operation_medal_wall_user_name_top = 2131168246;
+    public static final int operation_weekly_no_content_marginTop = 2131168247;
+    public static final int operation_weekly_no_content_w_h = 2131168248;
+
+    private R$dimen() {
+    }
+}

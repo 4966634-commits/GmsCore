@@ -1,0 +1,14 @@
+package com.heytap.health.bandface.data;
+
+import com.google.protobuf.MessageLiteOrBuilder;
+
+/* loaded from: classes8.dex */
+public interface BandFace$pushWatchfaceOrBuilder extends MessageLiteOrBuilder {
+    int getFileSize();
+
+    int getIndex();
+
+    BandFace$watchface getWatchface();
+
+    boolean hasWatchface();
+}

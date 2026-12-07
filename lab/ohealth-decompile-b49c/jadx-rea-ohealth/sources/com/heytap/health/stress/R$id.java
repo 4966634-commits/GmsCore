@@ -1,0 +1,87 @@
+package com.heytap.health.stress;
+
+/* loaded from: classes11.dex */
+public final class R$id {
+    public static final int back_to_today = 2131362016;
+    public static final int calendar_year_value = 2131362255;
+    public static final int chart_health_stress_history = 2131362360;
+    public static final int chart_health_stress_history_day = 2131362361;
+    public static final int chart_health_stress_history_day_pager = 2131362362;
+    public static final int date_container = 2131362684;
+    public static final int date_icon = 2131362686;
+    public static final int first_stress_evaluate = 2131362975;
+    public static final int fl_stress_date_container = 2131363051;
+    public static final int friday = 2131363082;
+    public static final int health_data_group = 2131363184;
+    public static final int health_heart_rate_bar_chart = 2131363189;
+    public static final int health_stress_detail = 2131363219;
+    public static final int health_stress_no_data = 2131363220;
+    public static final int health_stress_progress = 2131363221;
+    public static final int health_stress_range_text = 2131363222;
+    public static final int health_stress_top_tips = 2131363223;
+    public static final int health_stress_view_explanation = 2131363224;
+    public static final int item_evaluate_icon = 2131363407;
+    public static final int item_evaluate_text = 2131363408;
+    public static final int item_evaluate_time = 2131363409;
+    public static final int item_evaluate_value = 2131363410;
+    public static final int iv_next = 2131363568;
+    public static final int iv_previous = 2131363598;
+    public static final int iv_stress_top_tips_close = 2131363641;
+    public static final int iv_stress_top_tips_icon = 2131363642;
+    public static final int ll_range_container = 2131363901;
+    public static final int loading_health_stress_day = 2131363925;
+    public static final int loading_health_stress_history = 2131363926;
+    public static final int monday = 2131364108;
+    public static final int month_value = 2131364121;
+    public static final int recycler_view = 2131364530;
+    public static final int saturday = 2131364741;
+    public static final int scrollview_stress = 2131364785;
+    public static final int second_stress_evaluate = 2131364803;
+    public static final int stress_base_content_container = 2131365229;
+    public static final int stress_day_base_content_container = 2131365230;
+    public static final int stress_desc = 2131365231;
+    public static final int stress_progress = 2131365232;
+    public static final int stress_title = 2131365233;
+    public static final int stress_value = 2131365234;
+    public static final int sunday = 2131365251;
+    public static final int tab_health_stress_history = 2131365292;
+    public static final int test_card_layout = 2131365331;
+    public static final int third_stress_evaluate = 2131365383;
+    public static final int thursday = 2131365386;
+    public static final int top_line = 2131365443;
+    public static final int tuesday = 2131365487;
+    public static final int tv_cur_value = 2131365766;
+    public static final int tv_date = 2131365824;
+    public static final int tv_health_stress_description_high = 2131365962;
+    public static final int tv_health_stress_description_medium = 2131365963;
+    public static final int tv_health_stress_description_normal = 2131365964;
+    public static final int tv_health_stress_description_relax = 2131365965;
+    public static final int tv_health_stress_high_warning = 2131365966;
+    public static final int tv_health_stress_no_data = 2131365967;
+    public static final int tv_health_stress_percent_high = 2131365968;
+    public static final int tv_health_stress_percent_high_time = 2131365969;
+    public static final int tv_health_stress_percent_high_value = 2131365970;
+    public static final int tv_health_stress_percent_medium = 2131365971;
+    public static final int tv_health_stress_percent_medium_time = 2131365972;
+    public static final int tv_health_stress_percent_medium_value = 2131365973;
+    public static final int tv_health_stress_percent_normal = 2131365974;
+    public static final int tv_health_stress_percent_normal_time = 2131365975;
+    public static final int tv_health_stress_percent_normal_value = 2131365976;
+    public static final int tv_health_stress_percent_relax = 2131365977;
+    public static final int tv_health_stress_percent_relax_time = 2131365978;
+    public static final int tv_health_stress_percent_relax_value = 2131365979;
+    public static final int tv_health_stress_percent_title = 2131365980;
+    public static final int tv_health_stress_range = 2131365981;
+    public static final int tv_stress_detail_text = 2131366349;
+    public static final int tv_stress_status = 2131366351;
+    public static final int tv_stress_top_tips_text = 2131366352;
+    public static final int tv_target_value = 2131366377;
+    public static final int tv_time_stress = 2131366403;
+    public static final int view_health_stress_percent = 2131366674;
+    public static final int vp_health_stress_history = 2131366744;
+    public static final int wednesday = 2131366829;
+    public static final int week_day_text = 2131366832;
+
+    private R$id() {
+    }
+}

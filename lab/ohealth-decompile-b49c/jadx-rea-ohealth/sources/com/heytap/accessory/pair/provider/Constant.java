@@ -1,0 +1,53 @@
+package com.heytap.accessory.pair.provider;
+
+/* loaded from: classes8.dex */
+public class Constant {
+    public static final int ADVERTISE_FLAGS = 3;
+    public static final int ADVERTISE_PAIR_TYPE_BLE = 128;
+    public static final int ADVERTISE_PAIR_TYPE_BR_EDR = 64;
+    public static final int ADVERTISE_PAIR_TYPE_WIFI = 32;
+    public static final int ADVERTISE_TYPE = 3;
+    public static final int ADVERTISE_VERSION = 2;
+    public static final byte AUTH_ERROR_REASON_FAILED = 2;
+    public static final byte AUTH_ERROR_REASON_NONE = 0;
+    public static final byte AUTH_ERROR_REASON_TIMEOUT = 1;
+    public static final int AUTH_RESULT_FAILED = 0;
+    public static final int AUTH_RESULT_SUCCESS = 1;
+    public static final int FAST_DISCOVERY_ACCOUNT_KEY_HEADER_LENGTH = 1;
+    public static final int FAST_DISCOVERY_ACCOUNT_KEY_HEADER_OFFSET = 0;
+    public static final int FAST_DISCOVERY_ACCOUNT_KEY_SALT = 1;
+    public static final int FAST_DISCOVERY_ACCOUNT_KEY_S_LENGTH = 5;
+    public static final int FAST_DISCOVERY_ACCOUNT_KEY_Y_LENGTH = 3;
+    public static final int FAST_DISCOVERY_DEVICE_ID_FILTER_HEADER_LENGTH = 1;
+    public static final int FAST_DISCOVERY_DEVICE_ID_FILTER_HEADER_OFFSET = 0;
+    public static final int FAST_DISCOVERY_DEVICE_ID_FILTER_Y_LENGTH = 3;
+    public static final int HEADER_ADVERTISE_OFFSET = 1;
+    public static final int HEADER_FLAGS = 0;
+    public static final int HEADER_LENGTH = 2;
+    public static final int HEADER_SPECIFIC = 175;
+    public static final int HEADER_SPECIFIC_OFFSET = 0;
+    public static final int HEADER_TYPE_DISCOVERY_MODEL_ID = 0;
+    public static final int HEADER_TYPE_PAIR_ACCOUNT_KEY = 3;
+    public static final int HEADER_TYPE_PAIR_DEVICE_ID = 4;
+    public static final int HEADER_TYPE_PAIR_MODEL_ID = 1;
+    public static final int HEADER_TYPE_PAIR_UUID = 2;
+    public static final int KEY_TYPE_PRESET = 0;
+    public static final int KEY_TYPE_UKEY2 = 1;
+    public static final int KEY_TYPE_UKEY2_INVISIBLE = 2;
+    public static final int MODEL_ID_LENGTH = 3;
+    public static final int PAIR_RESULT_AGEREE = 1;
+    public static final int PAIR_RESULT_AUTH_CUSTOMIZE = 4;
+    public static final int PAIR_RESULT_AUTH_PIN = 3;
+    public static final int PAIR_RESULT_REJECT = 2;
+    public static final int PAIR_TYPE_BLE = 32768;
+    public static final int PAIR_TYPE_BR_EDR = 16384;
+    public static final int PAIR_TYPE_P2P_FOR_PC = 4096;
+    public static final int PAIR_TYPE_WIFI = 8192;
+    public static final int PAYLOAD_OFFSET = 2;
+    public static final int TYPE_FAST_DISCOVERY_SERVER = 0;
+    public static final int TYPE_FAST_DISCOVERY_SERVER_CUSTOM_MODELID = 5;
+    public static final int TYPE_FAST_PAIR_SERVER_ACCOUNT_KEY = 2;
+    public static final int TYPE_FAST_PAIR_SERVER_DEVICE_ID = 4;
+    public static final int TYPE_FAST_PAIR_SERVER_MODEL_ID = 1;
+    public static final int TYPE_FAST_PAIR_SERVER_MODEL_ID_CUSTOM = 3;
+}

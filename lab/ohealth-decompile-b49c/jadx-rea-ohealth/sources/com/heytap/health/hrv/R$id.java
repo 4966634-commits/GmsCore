@@ -1,0 +1,85 @@
+package com.heytap.health.hrv;
+
+/* loaded from: classes10.dex */
+public final class R$id {
+    public static final int back_to_today = 2131362016;
+    public static final int calendar_year_value = 2131362255;
+    public static final int cardLayout = 2131362283;
+    public static final int cl_change_date = 2131362429;
+    public static final int composeView = 2131362496;
+    public static final int compose_view = 2131362500;
+    public static final int compose_view_achievement_medal = 2131362501;
+    public static final int congratulation = 2131362505;
+    public static final int description = 2131362753;
+    public static final int fl_day_data_content = 2131363036;
+    public static final int fl_gdx = 2131363038;
+    public static final int friday = 2131363082;
+    public static final int health_hrv_star_gdx_fragment_container = 2131363190;
+    public static final int health_hrv_stress_description_icon = 2131363191;
+    public static final int hrv_ach_data_viewpager = 2131363282;
+    public static final int hrv_ach_date_title = 2131363283;
+    public static final int hrv_base_fragment_view = 2131363284;
+    public static final int hrv_card_chart = 2131363285;
+    public static final int hrv_day_chart_fragment = 2131363286;
+    public static final int hrv_day_chart_viewpager = 2131363287;
+    public static final int hrv_day_date_title = 2131363288;
+    public static final int hrv_day_viewpage = 2131363289;
+    public static final int hrv_stress_cb_no_notice = 2131363290;
+    public static final int hrv_toolbar = 2131363291;
+    public static final int lib_base_content_container = 2131363782;
+    public static final int lib_base_view_top_1 = 2131363790;
+    public static final int loading_layout = 2131363928;
+    public static final int menu_description = 2131364059;
+    public static final int menu_setting = 2131364083;
+    public static final int menu_share = 2131364084;
+    public static final int monday = 2131364108;
+    public static final int month_value = 2131364121;
+    public static final int rank_loading_layout = 2131364480;
+    public static final int recyclerCardLayout = 2131364524;
+    public static final int recycler_view = 2131364530;
+    public static final int rlHrvAnalysis = 2131364580;
+    public static final int rootView = 2131364631;
+    public static final int rvAnalyze = 2131364651;
+    public static final int rvContrast = 2131364655;
+    public static final int rvTypical = 2131364667;
+    public static final int saturday = 2131364741;
+    public static final int scrollView = 2131364767;
+    public static final int sunday = 2131365251;
+    public static final int tab_layout_achievement_hrv = 2131365295;
+    public static final int tab_layout_hrv_detail = 2131365300;
+    public static final int thursday = 2131365386;
+    public static final int top_line_consumption_history = 2131365445;
+    public static final int tuesday = 2131365487;
+    public static final int tvAnalyzeValue = 2131365489;
+    public static final int tvContrastTitle = 2131365505;
+    public static final int tvContrastValue = 2131365506;
+    public static final int tvHrvAnalysisTitle = 2131365525;
+    public static final int tvTypicalTip = 2131365595;
+    public static final int tvTypicalTitle = 2131365596;
+    public static final int tvTypicalValue = 2131365597;
+    public static final int tv_cur_value = 2131365766;
+    public static final int tv_data_type = 2131365823;
+    public static final int tv_no_data = 2131366099;
+    public static final int tv_range_flag = 2131366175;
+    public static final int tv_range_title = 2131366177;
+    public static final int tv_range_value = 2131366178;
+    public static final int tv_range_value_unit = 2131366179;
+    public static final int tv_sleep_end_time = 2131366249;
+    public static final int tv_sleep_start_time = 2131366258;
+    public static final int tv_stress_cancel = 2131366348;
+    public static final int tv_stress_start = 2131366350;
+    public static final int tv_target_value = 2131366377;
+    public static final int tv_time = 2131366396;
+    public static final int tv_typical_type = 2131366493;
+    public static final int view_history_chart = 2131366677;
+    public static final int view_pager_tab_layout = 2131366693;
+    public static final int view_root = 2131366696;
+    public static final int viewpager2 = 2131366718;
+    public static final int viewpager_achievement = 2131366719;
+    public static final int viewpager_hrv_detail = 2131366727;
+    public static final int wednesday = 2131366829;
+    public static final int week_day_text = 2131366832;
+
+    private R$id() {
+    }
+}

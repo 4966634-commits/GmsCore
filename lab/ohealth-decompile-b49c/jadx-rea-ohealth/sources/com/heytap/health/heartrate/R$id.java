@@ -1,0 +1,83 @@
+package com.heytap.health.heartrate;
+
+/* loaded from: classes10.dex */
+public final class R$id {
+    public static final int about = 2131361812;
+    public static final int after_text = 2131361924;
+    public static final int allDayHeartRateTv = 2131361935;
+    public static final int back_to_today = 2131362016;
+    public static final int before_text = 2131362044;
+    public static final int calendar_year_value = 2131362255;
+    public static final int chart_view = 2131362369;
+    public static final int cl_operation = 2131362445;
+    public static final int constraint_heart_rate_chart = 2131362509;
+    public static final int content_container = 2131362540;
+    public static final int content_scroll_view = 2131362545;
+    public static final int divider_line = 2131362827;
+    public static final int frame_heart_rate_chart = 2131363080;
+    public static final int friday = 2131363082;
+    public static final int heart_atrial_fibril_warn_card = 2131363247;
+    public static final int heart_detail_card = 2131363249;
+    public static final int heart_rate_bar_chart = 2131363250;
+    public static final int heart_rate_chart_guide = 2131363251;
+    public static final int heart_warn_card = 2131363252;
+    public static final int ivRightArrow = 2131363437;
+    public static final int iv_arrow = 2131363451;
+    public static final int iv_down = 2131363516;
+    public static final int iv_full_screen = 2131363528;
+    public static final int iv_next = 2131363568;
+    public static final int iv_pre = 2131363594;
+    public static final int layout_date_picker = 2131363723;
+    public static final int lib_base_toolbar = 2131363789;
+    public static final int lineCard = 2131363831;
+    public static final int lineHeartDetailCard = 2131363832;
+    public static final int line_candle_chart = 2131363834;
+    public static final int loading_layout = 2131363928;
+    public static final int loading_view = 2131363930;
+    public static final int ly_status = 2131363969;
+    public static final int monday = 2131364108;
+    public static final int month_value = 2131364121;
+    public static final int recyclerView = 2131364525;
+    public static final int recycler_view = 2131364530;
+    public static final int restHeartRateTv = 2131364551;
+    public static final int resting_chart_card = 2131364554;
+    public static final int root_view = 2131364636;
+    public static final int rvHeartDetail = 2131364658;
+    public static final int saturday = 2131364741;
+    public static final int scroll_line = 2131364776;
+    public static final int sleepHeartRateTv = 2131364933;
+    public static final int sleep_chart_card = 2131364940;
+    public static final int style = 2131365239;
+    public static final int sunday = 2131365251;
+    public static final int tab_layout_heart_rate_history = 2131365299;
+    public static final int thursday = 2131365386;
+    public static final int tuesday = 2131365487;
+    public static final int tvDataItemName = 2131365507;
+    public static final int tvDataItemValue = 2131365508;
+    public static final int tvHeartDescSleepDesc = 2131365521;
+    public static final int tvHeartDetailCardTitle = 2131365522;
+    public static final int tvTitle = 2131365560;
+    public static final int tv_content = 2131365755;
+    public static final int tv_cur_value = 2131365766;
+    public static final int tv_date = 2131365824;
+    public static final int tv_heart_rate_range = 2131365985;
+    public static final int tv_heart_rate_title = 2131365986;
+    public static final int tv_heart_rate_unit = 2131365987;
+    public static final int tv_msg = 2131366083;
+    public static final int tv_no_data = 2131366099;
+    public static final int tv_status = 2131366319;
+    public static final int tv_target_value = 2131366377;
+    public static final int tv_time = 2131366396;
+    public static final int tv_time_range = 2131366402;
+    public static final int tv_title = 2131366430;
+    public static final int tv_unit = 2131366495;
+    public static final int tv_warn_type = 2131366513;
+    public static final int view_heart_rate_day = 2131366675;
+    public static final int view_heart_rate_history_chart_common = 2131366676;
+    public static final int viewpager_heart_rate_history = 2131366726;
+    public static final int wednesday = 2131366829;
+    public static final int week_day_text = 2131366832;
+
+    private R$id() {
+    }
+}

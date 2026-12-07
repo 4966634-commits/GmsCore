@@ -1,0 +1,26 @@
+package com.google.android.gms.internal.wear_companion;
+
+import kotlin.coroutines.Continuation;
+import kotlin.coroutines.jvm.internal.ContinuationImpl;
+
+/* loaded from: classes3.dex */
+final class zzgba extends ContinuationImpl {
+    Object zza;
+    /* synthetic */ Object zzb;
+    final /* synthetic */ zzgch zzc;
+    int zzd;
+    zzgab zze;
+
+    /* JADX WARN: 'super' call moved to the top of the method (can break code semantics) */
+    public zzgba(zzgch zzgchVar, Continuation continuation) {
+        super(continuation);
+        this.zzc = zzgchVar;
+    }
+
+    @Override // kotlin.coroutines.jvm.internal.BaseContinuationImpl
+    public final Object invokeSuspend(Object obj) {
+        this.zzb = obj;
+        this.zzd |= Integer.MIN_VALUE;
+        return this.zzc.zzB(null, null, this);
+    }
+}

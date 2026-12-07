@@ -1,0 +1,82 @@
+package com.heytap.health.watchpair;
+
+/* loaded from: classes2.dex */
+public final class R$layout {
+    public static final int activity_band_not_find = 2131558432;
+    public static final int activity_base_oversea = 2131558433;
+    public static final int activity_bluetooth_notice = 2131558435;
+    public static final int activity_device_add_failed = 2131558446;
+    public static final int activity_device_cloud_test = 2131558447;
+    public static final int activity_device_list = 2131558448;
+    public static final int activity_device_not_find = 2131558449;
+    public static final int activity_device_pair = 2131558450;
+    public static final int activity_device_pair_guide = 2131558451;
+    public static final int activity_device_type_choice = 2131558452;
+    public static final int activity_handsetting = 2131558456;
+    public static final int activity_height = 2131558457;
+    public static final int activity_law_web = 2131558458;
+    public static final int activity_main = 2131558459;
+    public static final int activity_not_found_device = 2131558460;
+    public static final int activity_pair_node_list = 2131558466;
+    public static final int activity_pair_success = 2131558467;
+    public static final int activity_pairfailreason = 2131558468;
+    public static final int activity_privacy = 2131558469;
+    public static final int activity_set_calendar_permision_layout = 2131558474;
+    public static final int activity_set_location_permission = 2131558475;
+    public static final int activity_set_notification_permision_layout = 2131558476;
+    public static final int activity_set_phone_permision_layout = 2131558477;
+    public static final int activity_share = 2131558478;
+    public static final int activity_start_using = 2131558480;
+    public static final int activity_weight = 2131558486;
+    public static final int capture = 2131558568;
+    public static final int device_element = 2131558764;
+    public static final int include_watchview = 2131559231;
+    public static final int item_bond_node_list = 2131559232;
+    public static final int item_device_type_choice = 2131559237;
+    public static final int layou_oobe_pair = 2131559254;
+    public static final int layout_band_bluetooth_error = 2131559255;
+    public static final int layout_band_no_network = 2131559256;
+    public static final int layout_bluetooth_disconnect = 2131559257;
+    public static final int layout_bluetooth_error = 2131559258;
+    public static final int layout_net_error = 2131559268;
+    public static final int layout_network_error = 2131559270;
+    public static final int layout_nfc_guid = 2131559271;
+    public static final int layout_oobe_account_loading = 2131559272;
+    public static final int layout_oobe_clause = 2131559273;
+    public static final int layout_oobe_connect_error = 2131559274;
+    public static final int layout_oobe_fail_body = 2131559275;
+    public static final int layout_oobe_fail_image = 2131559276;
+    public static final int layout_oobe_frp_loading = 2131559277;
+    public static final int layout_oobe_hand = 2131559278;
+    public static final int layout_oobe_normal_btm = 2131559279;
+    public static final int layout_oobe_pair_fragment_host = 2131559280;
+    public static final int layout_oobe_transfer_loading = 2131559281;
+    public static final int layout_oobe_view = 2131559282;
+    public static final int layout_oobe_wearcon_loading = 2131559283;
+    public static final int layout_other_bind = 2131559284;
+    public static final int layout_other_fail = 2131559285;
+    public static final int layout_oversea_network_error = 2131559286;
+    public static final int layout_oversea_other_bind = 2131559287;
+    public static final int layout_oversea_other_bind_tip = 2131559288;
+    public static final int layout_oversea_pair_common = 2131559289;
+    public static final int layout_oversea_pair_no_device = 2131559290;
+    public static final int layout_oversea_pair_skip_wear_os = 2131559291;
+    public static final int layout_oversea_pair_update = 2131559292;
+    public static final int layout_privacy_present = 2131559293;
+    public static final int layout_scan_title = 2131559294;
+    public static final int layout_time_sync_error = 2131559296;
+    public static final int layout_title = 2131559297;
+    public static final int layout_view_pair_update = 2131559298;
+    public static final int layout_wearos_connect = 2131559299;
+    public static final int layout_wearos_lock = 2131559300;
+    public static final int oobe_parental_control_title = 2131559466;
+    public static final int oobe_parental_controls = 2131559467;
+    public static final int pair_media_player_band2 = 2131559489;
+    public static final int product_element = 2131559514;
+    public static final int progress_loading = 2131559515;
+    public static final int view_watchview = 2131559902;
+    public static final int widget_double_button_bottom_menu = 2131560194;
+
+    private R$layout() {
+    }
+}

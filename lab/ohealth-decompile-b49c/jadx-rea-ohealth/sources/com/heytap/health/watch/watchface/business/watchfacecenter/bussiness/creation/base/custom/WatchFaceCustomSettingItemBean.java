@@ -1,0 +1,139 @@
+package com.heytap.health.watch.watchface.business.watchfacecenter.bussiness.creation.base.custom;
+
+import android.graphics.Bitmap;
+import android.os.Parcel;
+import android.os.Parcelable;
+import kotlinx.serialization.json.internal.AbstractJsonLexerKt;
+
+/* loaded from: classes2.dex */
+public class WatchFaceCustomSettingItemBean implements Parcelable {
+    public static final Parcelable.Creator<WatchFaceCustomSettingItemBean> CREATOR = new a();
+    protected int backgroundColor;
+    protected transient Bitmap bitmap;
+    protected int deviceHeight;
+    protected int deviceRadius;
+    protected int deviceWidth;
+    protected String id;
+    protected int imageResource;
+    protected boolean isSelected;
+    protected String title;
+
+    public class a implements Parcelable.Creator<WatchFaceCustomSettingItemBean> {
+        @Override // android.os.Parcelable.Creator
+        /* renamed from: a, reason: merged with bridge method [inline-methods] */
+        public WatchFaceCustomSettingItemBean createFromParcel(Parcel parcel) {
+            return new WatchFaceCustomSettingItemBean(parcel);
+        }
+
+        @Override // android.os.Parcelable.Creator
+        /* renamed from: b, reason: merged with bridge method [inline-methods] */
+        public WatchFaceCustomSettingItemBean[] newArray(int i) {
+            return new WatchFaceCustomSettingItemBean[i];
+        }
+    }
+
+    public WatchFaceCustomSettingItemBean() {
+        this.imageResource = -1;
+        this.backgroundColor = -1;
+    }
+
+    @Override // android.os.Parcelable
+    public int describeContents() {
+        return 0;
+    }
+
+    public int getBackgroundColor() {
+        return this.backgroundColor;
+    }
+
+    public Bitmap getBitmap() {
+        return this.bitmap;
+    }
+
+    public int getDeviceHeight() {
+        return this.deviceHeight;
+    }
+
+    public int getDeviceRadius() {
+        return this.deviceRadius;
+    }
+
+    public int getDeviceWidth() {
+        return this.deviceWidth;
+    }
+
+    public String getId() {
+        return this.id;
+    }
+
+    public int getImageResource() {
+        return this.imageResource;
+    }
+
+    public String getTitle() {
+        return this.title;
+    }
+
+    public boolean isSelected() {
+        return this.isSelected;
+    }
+
+    public void setBackgroundColor(int i) {
+        this.backgroundColor = i;
+    }
+
+    public void setBitmap(Bitmap bitmap) {
+        this.bitmap = bitmap;
+    }
+
+    public void setDeviceHeight(int i) {
+        this.deviceHeight = i;
+    }
+
+    public void setDeviceRadius(int i) {
+        this.deviceRadius = i;
+    }
+
+    public void setDeviceWidth(int i) {
+        this.deviceWidth = i;
+    }
+
+    public void setId(String str) {
+        this.id = str;
+    }
+
+    public void setImageResource(int i) {
+        this.imageResource = i;
+    }
+
+    public void setSelected(boolean z) {
+        this.isSelected = z;
+    }
+
+    public void setTitle(String str) {
+        this.title = str;
+    }
+
+    public String toString() {
+        return "WatchFaceCustomSettingItemBean{id='" + this.id + "', title='" + this.title + "', isSelected=" + this.isSelected + AbstractJsonLexerKt.END_OBJ;
+    }
+
+    @Override // android.os.Parcelable
+    public void writeToParcel(Parcel parcel, int i) {
+        parcel.writeString(this.id);
+        parcel.writeString(this.title);
+        parcel.writeInt(this.imageResource);
+        parcel.writeByte(this.isSelected ? (byte) 1 : (byte) 0);
+        parcel.writeInt(this.backgroundColor);
+    }
+
+    public WatchFaceCustomSettingItemBean(Parcel parcel) {
+        this.imageResource = -1;
+        this.backgroundColor = -1;
+        this.id = parcel.readString();
+        this.title = parcel.readString();
+        this.imageResource = parcel.readInt();
+        this.isSelected = parcel.readByte() != 0;
+        this.backgroundColor = parcel.readInt();
+    }
+}

@@ -1,0 +1,8 @@
+package com.oplus.aiunit.vision;
+
+/* loaded from: classes2.dex */
+public interface g6c {
+    void a();
+
+    void b(int i);
+}

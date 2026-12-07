@@ -1,0 +1,48 @@
+package com.google.android.gms.internal.wear_companion;
+
+import android.content.pm.PackageManager;
+import android.util.Log;
+import androidx.core.content.pm.PackageInfoCompat;
+import kotlin.jvm.internal.Intrinsics;
+import kotlin.text.StringsKt;
+
+/* loaded from: classes3.dex */
+public final class zzcpw {
+    private static final String[] zza = zzbni.zza(zzcqv.zza(), "[GmsVersionCheck]");
+
+    public static final boolean zza(PackageManager packageManager, long j) {
+        Intrinsics.checkNotNullParameter(packageManager, "<this>");
+        try {
+            long longVersionCode = PackageInfoCompat.getLongVersionCode(packageManager.getPackageInfo("com.google.android.gms", 0));
+            String[] strArr = zza;
+            if (Log.isLoggable(strArr[0], 2)) {
+                int length = (4063 - strArr[1].length()) - strArr[0].length();
+                StringBuilder sb = new StringBuilder(String.valueOf(longVersionCode).length() + 13);
+                sb.append("Gms Version: ");
+                sb.append(longVersionCode);
+                for (String str : StringsKt.chunked(sb.toString(), length)) {
+                    String str2 = strArr[1];
+                    StringBuilder sb2 = new StringBuilder(String.valueOf(str2).length() + 1 + String.valueOf(str).length());
+                    sb2.append(str2);
+                    sb2.append(" ");
+                    sb2.append(str);
+                    Log.v(strArr[0], sb2.toString());
+                }
+            }
+            return longVersionCode >= j;
+        } catch (PackageManager.NameNotFoundException e) {
+            String[] strArr2 = zza;
+            if (Log.isLoggable(strArr2[0], 5)) {
+                for (String str3 : StringsKt.chunked("Could not find gms package.", (4063 - strArr2[1].length()) - strArr2[0].length())) {
+                    String str4 = strArr2[1];
+                    StringBuilder sb3 = new StringBuilder(String.valueOf(str4).length() + 1 + String.valueOf(str3).length());
+                    sb3.append(str4);
+                    sb3.append(" ");
+                    sb3.append(str3);
+                    Log.w(strArr2[0], sb3.toString(), e);
+                }
+            }
+            return false;
+        }
+    }
+}

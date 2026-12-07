@@ -1,0 +1,32 @@
+package com.oplus.aiunit.vision.slot.ocr;
+
+import com.oplus.aiunit.vision.j78;
+import com.oplus.aiunit.vision.l1;
+import kotlin.Metadata;
+import kotlin.jvm.internal.Intrinsics;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+import org.json.JSONObject;
+
+@Metadata(d1 = {"\u0000\u0018\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0002\b\u0003\n\u0002\u0010\u000e\n\u0002\b\u0003\u0018\u00002\u00020\u0001B\u0011\b\u0000\u0012\u0006\u0010\u0003\u001a\u00020\u0002¢\u0006\u0004\b\u0004\u0010\u0005J\u000f\u0010\u0007\u001a\u0004\u0018\u00010\u0006¢\u0006\u0004\b\u0007\u0010\b¨\u0006\t"}, d2 = {"Lcom/oplus/aiunit/vision/slot/ocr/GameTimeOutputSlot;", "Lcom/oplus/aiunit/vision/j78;", "Lcom/oplus/aiunit/vision/l1;", "aiContext", "<init>", "(Lcom/oplus/aiunit/vision/l1;)V", "", "getResult", "()Ljava/lang/String;", "aiunit.sdk.vision_release"}, k = 1, mv = {1, 9, 0}, xi = 48)
+/* loaded from: classes11.dex */
+public final class GameTimeOutputSlot extends j78 {
+    /* JADX WARN: 'super' call moved to the top of the method (can break code semantics) */
+    public GameTimeOutputSlot(@NotNull l1 aiContext) {
+        super(aiContext);
+        Intrinsics.checkNotNullParameter(aiContext, "aiContext");
+    }
+
+    @Nullable
+    public final String getResult() {
+        String jsonResult = getJsonResult();
+        if (jsonResult == null) {
+            return null;
+        }
+        try {
+            return new JSONObject(jsonResult).getString("result");
+        } catch (Exception unused) {
+            return null;
+        }
+    }
+}

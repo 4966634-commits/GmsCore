@@ -1,0 +1,150 @@
+package com.google.android.gms.internal.wear_companion;
+
+import java.net.InetAddress;
+import java.net.URI;
+import java.net.URL;
+import java.util.BitSet;
+import java.util.Calendar;
+import java.util.Currency;
+import java.util.GregorianCalendar;
+import java.util.Locale;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicIntegerArray;
+
+/* loaded from: classes3.dex */
+public final class zzjgf {
+    public static final zzjbm zzA;
+    public static final zzjbm zzB;
+    public static final zzjbn zzC;
+    public static final zzjbm zzD;
+    public static final zzjbn zzE;
+    public static final zzjbm zzF;
+    public static final zzjbn zzG;
+    public static final zzjbm zzH;
+    public static final zzjbn zzI;
+    public static final zzjbm zzJ;
+    public static final zzjbn zzK;
+    public static final zzjbm zzL;
+    public static final zzjbn zzM;
+    public static final zzjbm zzN;
+    public static final zzjbn zzO;
+    public static final zzjbm zzP;
+    public static final zzjbn zzQ;
+    public static final zzjbm zzR;
+    public static final zzjbn zzS;
+    public static final zzjbm zzT;
+    public static final zzjbn zzU;
+    public static final zzjbm zzV;
+    public static final zzjbn zzW;
+    public static final zzjbn zzX;
+    public static final zzjbm zza;
+    public static final zzjbn zzb;
+    public static final zzjbm zzc;
+    public static final zzjbn zzd;
+    public static final zzjbm zze;
+    public static final zzjbm zzf;
+    public static final zzjbn zzg;
+    public static final zzjbm zzh;
+    public static final zzjbn zzi;
+    public static final zzjbm zzj;
+    public static final zzjbn zzk;
+    public static final zzjbm zzl;
+    public static final zzjbn zzm;
+    public static final zzjbm zzn;
+    public static final zzjbn zzo;
+    public static final zzjbm zzp;
+    public static final zzjbn zzq;
+    public static final zzjbm zzr;
+    public static final zzjbn zzs;
+    public static final zzjbm zzt;
+    public static final zzjbm zzu;
+    public static final zzjbm zzv;
+    public static final zzjbm zzw;
+    public static final zzjbn zzx;
+    public static final zzjbm zzy;
+    public static final zzjbm zzz;
+
+    static {
+        zzjbm zzjbmVarZze = new zzjfi().zze();
+        zza = zzjbmVarZze;
+        zzb = new zzjfr(Class.class, zzjbmVarZze);
+        zzjbm zzjbmVarZze2 = new zzjfs().zze();
+        zzc = zzjbmVarZze2;
+        zzd = new zzjfr(BitSet.class, zzjbmVarZze2);
+        zzjfy zzjfyVar = new zzjfy();
+        zze = zzjfyVar;
+        zzf = new zzjfz();
+        zzg = new zzjft(Boolean.TYPE, Boolean.class, zzjfyVar);
+        zzjga zzjgaVar = new zzjga();
+        zzh = zzjgaVar;
+        zzi = new zzjft(Byte.TYPE, Byte.class, zzjgaVar);
+        zzjgb zzjgbVar = new zzjgb();
+        zzj = zzjgbVar;
+        zzk = new zzjft(Short.TYPE, Short.class, zzjgbVar);
+        zzjgc zzjgcVar = new zzjgc();
+        zzl = zzjgcVar;
+        zzm = new zzjft(Integer.TYPE, Integer.class, zzjgcVar);
+        zzjbm zzjbmVarZze3 = new zzjgd().zze();
+        zzn = zzjbmVarZze3;
+        zzo = new zzjfr(AtomicInteger.class, zzjbmVarZze3);
+        zzjbm zzjbmVarZze4 = new zzjge().zze();
+        zzp = zzjbmVarZze4;
+        zzq = new zzjfr(AtomicBoolean.class, zzjbmVarZze4);
+        zzjbm zzjbmVarZze5 = new zzjey().zze();
+        zzr = zzjbmVarZze5;
+        zzs = new zzjfr(AtomicIntegerArray.class, zzjbmVarZze5);
+        zzt = new zzjez();
+        zzu = new zzjfa();
+        zzv = new zzjfb();
+        zzjfc zzjfcVar = new zzjfc();
+        zzw = zzjfcVar;
+        zzx = new zzjft(Character.TYPE, Character.class, zzjfcVar);
+        zzjfd zzjfdVar = new zzjfd();
+        zzy = zzjfdVar;
+        zzz = new zzjfe();
+        zzA = new zzjff();
+        zzB = new zzjfg();
+        zzC = new zzjfr(String.class, zzjfdVar);
+        zzjfh zzjfhVar = new zzjfh();
+        zzD = zzjfhVar;
+        zzE = new zzjfr(StringBuilder.class, zzjfhVar);
+        zzjfj zzjfjVar = new zzjfj();
+        zzF = zzjfjVar;
+        zzG = new zzjfr(StringBuffer.class, zzjfjVar);
+        zzjfk zzjfkVar = new zzjfk();
+        zzH = zzjfkVar;
+        zzI = new zzjfr(URL.class, zzjfkVar);
+        zzjfl zzjflVar = new zzjfl();
+        zzJ = zzjflVar;
+        zzK = new zzjfr(URI.class, zzjflVar);
+        zzjfm zzjfmVar = new zzjfm();
+        zzL = zzjfmVar;
+        zzM = new zzjfw(InetAddress.class, zzjfmVar);
+        zzjfn zzjfnVar = new zzjfn();
+        zzN = zzjfnVar;
+        zzO = new zzjfr(UUID.class, zzjfnVar);
+        zzjbm zzjbmVarZze6 = new zzjfo().zze();
+        zzP = zzjbmVarZze6;
+        zzQ = new zzjfr(Currency.class, zzjbmVarZze6);
+        zzjfp zzjfpVar = new zzjfp();
+        zzR = zzjfpVar;
+        zzS = new zzjfu(Calendar.class, GregorianCalendar.class, zzjfpVar);
+        zzjfq zzjfqVar = new zzjfq();
+        zzT = zzjfqVar;
+        zzU = new zzjfr(Locale.class, zzjfqVar);
+        zzjed zzjedVar = zzjed.zza;
+        zzV = zzjedVar;
+        zzW = new zzjfw(zzjar.class, zzjedVar);
+        zzX = zzjdz.zza;
+    }
+
+    public static zzjbn zza(Class cls, zzjbm zzjbmVar) {
+        return new zzjfr(cls, zzjbmVar);
+    }
+
+    public static zzjbn zzb(Class cls, Class cls2, zzjbm zzjbmVar) {
+        return new zzjft(cls, cls2, zzjbmVar);
+    }
+}

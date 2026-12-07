@@ -1,0 +1,88 @@
+package com.google.android.gms.internal.wear_companion;
+
+/* loaded from: classes3.dex */
+public final class zzaqc {
+    public static final zzbcm zza;
+    public static final zzbcm zzb;
+    public static final zzbcm zzc;
+    public static final zzbcm zzd;
+    public static final zzbcm zze;
+    public static final zzbcr zzf;
+    public static final zzbcj zzg;
+    private static final zzbco zzh;
+
+    static {
+        zzbck zzbckVarZzk = zzbcm.zzk(zzapd.class);
+        zzbckVarZzk.zza("/usagedata/data/interactive_screen_data");
+        int i = zzo.zzc;
+        zzbckVarZzk.zzj(i);
+        zzbckVarZzk.zzd(true);
+        zzbckVarZzk.zzb(false);
+        zzm zzmVar = zzm.APP_ANDROID_COMPANION;
+        zzm zzmVar2 = zzm.APP_IOS_COMPANION;
+        zzbckVarZzk.zze(zzmVar, zzmVar2);
+        zzm zzmVar3 = zzm.APP_HOME;
+        zzbckVarZzk.zzf(zzmVar3);
+        zzbckVarZzk.zzg(zzaqb.zza);
+        zzbckVarZzk.zzh(zzapv.zza);
+        zzbcm zzbcmVarZzi = zzbckVarZzk.zzi();
+        zza = zzbcmVarZzi;
+        zzbck zzbckVarZzk2 = zzbcm.zzk(zzapd.class);
+        zzbckVarZzk2.zza("/usagedata/data/on_body_data");
+        zzbckVarZzk2.zzj(i);
+        zzbckVarZzk2.zzd(true);
+        zzbckVarZzk2.zzb(false);
+        zzbckVarZzk2.zze(zzmVar, zzmVar2);
+        zzbckVarZzk2.zzf(zzmVar3);
+        zzbckVarZzk2.zzg(zzapx.zza);
+        zzbckVarZzk2.zzh(zzapt.zza);
+        zzbcm zzbcmVarZzi2 = zzbckVarZzk2.zzi();
+        zzb = zzbcmVarZzi2;
+        zzbck zzbckVarZzk3 = zzbcm.zzk(zzapd.class);
+        zzbckVarZzk3.zza("/usagedata/data/network_usage_data");
+        zzbckVarZzk3.zzj(i);
+        zzbckVarZzk3.zzd(true);
+        zzbckVarZzk3.zzb(false);
+        zzbckVarZzk3.zze(zzmVar);
+        zzbckVarZzk3.zzf(zzmVar3);
+        zzbckVarZzk3.zzg(zzapy.zza);
+        zzbckVarZzk3.zzh(zzapu.zza);
+        zzbcm zzbcmVarZzi3 = zzbckVarZzk3.zzi();
+        zzc = zzbcmVarZzi3;
+        zzbck zzbckVarZzk4 = zzbcm.zzk(zzaou.class);
+        zzbckVarZzk4.zza("/usagedata/data/disk_usage_data");
+        zzbckVarZzk4.zzj(i);
+        zzbckVarZzk4.zzd(true);
+        zzbckVarZzk4.zzb(false);
+        zzbckVarZzk4.zze(zzmVar);
+        zzbckVarZzk4.zzf(zzmVar3);
+        zzbckVarZzk4.zzg(zzapz.zza);
+        zzbckVarZzk4.zzh(zzaps.zza);
+        zzbcm zzbcmVarZzi4 = zzbckVarZzk4.zzi();
+        zzd = zzbcmVarZzi4;
+        zzbck zzbckVarZzk5 = zzbcm.zzk(zzaph.class);
+        zzbckVarZzk5.zza("/usagedata/data/usage_data_enabled_sources");
+        zzbckVarZzk5.zzj(zzo.zza);
+        zzbckVarZzk5.zzd(false);
+        zzbckVarZzk5.zzb(false);
+        zzbckVarZzk5.zze(zzmVar3);
+        zzbckVarZzk5.zzf(zzmVar);
+        zzbckVarZzk5.zzg(zzaqa.zza);
+        zzbckVarZzk5.zzh(zzapw.zza);
+        zzbcm zzbcmVarZzi5 = zzbckVarZzk5.zzi();
+        zze = zzbcmVarZzi5;
+        zzbcp zzbcpVarZzc = zzbcr.zzc(zzapk.class);
+        zzbcpVarZzc.zza("/usagedata/rpc/usage_data_request");
+        zzbcr zzbcrVarZzc = zzbcpVarZzc.zzc();
+        zzf = zzbcrVarZzc;
+        zzbcj zzbcjVarZzc = zzbcj.zzc("usage_data_available", zzmVar3);
+        zzg = zzbcjVarZzc;
+        zzbcn zzbcnVarZzf = zzbco.zzf();
+        zzbcnVarZzf.zza("usagedata");
+        zzbcnVarZzf.zzb(false);
+        zzbcnVarZzf.zzd(zzbcmVarZzi, zzbcmVarZzi2, zzbcmVarZzi3, zzbcmVarZzi4, zzbcmVarZzi5);
+        zzbcnVarZzf.zzc(zzbcrVarZzc);
+        zzbcnVarZzf.zze(zzbcjVarZzc);
+        zzh = zzbcnVarZzf.zzf();
+    }
+}

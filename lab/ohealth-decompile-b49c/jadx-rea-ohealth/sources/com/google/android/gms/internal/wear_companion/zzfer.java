@@ -1,0 +1,15 @@
+package com.google.android.gms.internal.wear_companion;
+
+/* loaded from: classes3.dex */
+public enum zzfer {
+    AGREEMENT_COMPLETED,
+    PLAN_SELECTION_COMPLETED,
+    SERVICE_ACTIVATED,
+    SERVICE_DEACTIVATED,
+    CONFIG_CHANGED,
+    SUBSCRIPTION_UNSUBSCRIBED,
+    SUBSCRIPTION_EXPIRED,
+    ELIGIBILITY_CHANGED,
+    PROVISIONING_COMPLETED,
+    READY_TO_DOWNLOAD_PROFILE
+}

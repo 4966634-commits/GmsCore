@@ -1,0 +1,82 @@
+package com.heytap.health.watch0.watchface;
+
+/* loaded from: classes2.dex */
+public final class R$drawable {
+    public static final int watch_face_ai_outfit = 2131234754;
+    public static final int watch_face_album_checkbox = 2131234755;
+    public static final int watch_face_album_circle_item_select_bg = 2131234756;
+    public static final int watch_face_album_custom_no_pictures = 2131234758;
+    public static final int watch_face_album_error_photo = 2131234769;
+    public static final int watch_face_album_ic_checkbox_off = 2131234770;
+    public static final int watch_face_album_ic_checkbox_on = 2131234771;
+    public static final int watch_face_album_item_select_bg = 2131234773;
+    public static final int watch_face_album_memory_add_album = 2131234774;
+    public static final int watch_face_album_pick_dialog_bg = 2131234776;
+    public static final int watch_face_album_pick_dialog_close = 2131234777;
+    public static final int watch_face_album_select_dialog_bg = 2131234778;
+    public static final int watch_face_album_small_item_select_bg = 2131234779;
+    public static final int watch_face_album_small_tag_shape = 2131234780;
+    public static final int watch_face_album_surface_rs_default_down = 2131234783;
+    public static final int watch_face_album_surface_rs_default_up = 2131234784;
+    public static final int watch_face_album_switch_off = 2131234785;
+    public static final int watch_face_btn_bg = 2131234795;
+    public static final int watch_face_btn_discover = 2131234796;
+    public static final int watch_face_btn_outfit = 2131234797;
+    public static final int watch_face_btn_photos = 2131234798;
+    public static final int watch_face_btn_select_add_photo = 2131234799;
+    public static final int watch_face_camera_exit_drawable = 2131234800;
+    public static final int watch_face_current = 2131234809;
+    public static final int watch_face_default_bg = 2131234813;
+    public static final int watch_face_dialog_base_close = 2131234820;
+    public static final int watch_face_edit_dragdrop_move_normal = 2131234822;
+    public static final int watch_face_find_default_no_data = 2131234826;
+    public static final int watch_face_find_detail_face_bg = 2131234827;
+    public static final int watch_face_find_detail_fragment_bg = 2131234828;
+    public static final int watch_face_find_mask = 2131234829;
+    public static final int watch_face_find_video_play = 2131234830;
+    public static final int watch_face_ic_disconnet = 2131234868;
+    public static final int watch_face_ic_listedit = 2131234870;
+    public static final int watch_face_ic_on_stub_module = 2131234871;
+    public static final int watch_face_ic_triangle = 2131234876;
+    public static final int watch_face_memory_item_mask = 2131234920;
+    public static final int watch_face_no_net_connect = 2131234926;
+    public static final int watch_face_nx_button_icon_cancel = 2131234927;
+    public static final int watch_face_op_album_rs_default_no_picture_down = 2131234928;
+    public static final int watch_face_op_album_rs_default_no_picture_up = 2131234929;
+    public static final int watch_face_oplus_album_memory_type_select = 2131234930;
+    public static final int watch_face_oplus_album_switch_on = 2131234931;
+    public static final int watch_face_oplus_edit_normal = 2131234932;
+    public static final int watch_face_oplus_shape_top_left_right_round_corner = 2131234933;
+    public static final int watch_face_outfits_camera_exit = 2131234935;
+    public static final int watch_face_outfits_camera_fouce = 2131234936;
+    public static final int watch_face_outfits_camera_switch = 2131234937;
+    public static final int watch_face_outfits_camera_take_photo = 2131234938;
+    public static final int watch_face_outfits_guide_popup_bg = 2131234939;
+    public static final int watch_face_outfits_guide_popup_close = 2131234940;
+    public static final int watch_face_outfits_icon_camera = 2131234941;
+    public static final int watch_face_outfits_permission_icon_camera = 2131234943;
+    public static final int watch_face_outfits_pick_btn_back = 2131234944;
+    public static final int watch_face_outfits_pick_btn_confirm = 2131234945;
+    public static final int watch_face_outfits_selected_side = 2131234946;
+    public static final int watch_face_outfits_shape_top_bottom_round_corner_r18 = 2131234947;
+    public static final int watch_face_outfits_watch_process = 2131234948;
+    public static final int watch_face_photo = 2131234950;
+    public static final int watch_face_remove_choose = 2131234958;
+    public static final int watch_face_rs_default_bg = 2131234966;
+    public static final int watch_face_rs_default_img = 2131234967;
+    public static final int watch_face_rs_demo = 2131234968;
+    public static final int watch_face_shape_gradient_white_transparent = 2131234969;
+    public static final int watch_face_shape_no_loading_image = 2131234970;
+    public static final int watch_face_shape_round_corner_stroke_green_4dp = 2131234971;
+    public static final int watch_face_shape_top_bottom_round_corner = 2131234972;
+    public static final int watch_face_shape_top_bottom_round_corner_green = 2131234973;
+    public static final int watch_face_shape_top_bottom_round_corner_r12 = 2131234974;
+    public static final int watch_face_shape_top_bottom_round_corner_r40 = 2131234975;
+    public static final int watch_face_shape_top_bottom_round_corner_stroke_green = 2131234976;
+    public static final int watch_face_world_clock = 2131235037;
+    public static final int watch_face_zoom_bg_small = 2131235038;
+    public static final int watch_id_default_rs = 2131235039;
+
+    private R$drawable() {
+    }
+}

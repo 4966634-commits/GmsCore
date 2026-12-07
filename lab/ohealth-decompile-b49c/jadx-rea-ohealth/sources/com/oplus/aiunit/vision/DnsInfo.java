@@ -1,0 +1,65 @@
+package com.oplus.aiunit.vision;
+
+import androidx.health.connect.client.records.Vo2MaxRecord;
+import androidx.media3.exoplayer.upstream.CmcdData;
+import kotlin.Metadata;
+import kotlin.jvm.internal.Intrinsics;
+import okhttp3.httpdns.IpInfo;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+@Metadata(d1 = {"\u0000$\n\u0002\u0018\u0002\n\u0002\u0010\u0000\n\u0002\u0010\u000e\n\u0000\n\u0002\u0010\t\n\u0000\n\u0002\u0010\b\n\u0002\b\t\n\u0002\u0010\u000b\n\u0002\b\u000e\b\u0086\b\u0018\u00002\u00020\u0001B-\u0012\u0006\u0010\u0003\u001a\u00020\u0002\u0012\b\b\u0002\u0010\u0005\u001a\u00020\u0004\u0012\b\b\u0002\u0010\u0007\u001a\u00020\u0006\u0012\b\b\u0002\u0010\b\u001a\u00020\u0006¢\u0006\u0004\b\t\u0010\nJ\u0010\u0010\u000b\u001a\u00020\u0002HÖ\u0001¢\u0006\u0004\b\u000b\u0010\fJ\u0010\u0010\r\u001a\u00020\u0006HÖ\u0001¢\u0006\u0004\b\r\u0010\u000eJ\u001a\u0010\u0011\u001a\u00020\u00102\b\u0010\u000f\u001a\u0004\u0018\u00010\u0001HÖ\u0003¢\u0006\u0004\b\u0011\u0010\u0012R\u0017\u0010\u0003\u001a\u00020\u00028\u0006¢\u0006\f\n\u0004\b\u0013\u0010\u0014\u001a\u0004\b\u0013\u0010\fR\u0017\u0010\u0005\u001a\u00020\u00048\u0006¢\u0006\f\n\u0004\b\u0015\u0010\u0016\u001a\u0004\b\u0017\u0010\u0018R\u0017\u0010\u0007\u001a\u00020\u00068\u0006¢\u0006\f\n\u0004\b\u0019\u0010\u001a\u001a\u0004\b\u001b\u0010\u000eR\u0017\u0010\b\u001a\u00020\u00068\u0006¢\u0006\f\n\u0004\b\u001c\u0010\u001a\u001a\u0004\b\u001d\u0010\u000e¨\u0006\u001e"}, d2 = {"Lcom/oplus/aiunit/vision/lg6;", "", "", IpInfo.COLUMN_IP, "", IpInfo.COLUMN_TTL, "", "weight", "port", "<init>", "(Ljava/lang/String;JII)V", "toString", "()Ljava/lang/String;", "hashCode", "()I", Vo2MaxRecord.MeasurementMethod.OTHER, "", "equals", "(Ljava/lang/Object;)Z", CmcdData.OBJECT_TYPE_AUDIO_ONLY, "Ljava/lang/String;", "b", "J", "getTtl", "()J", "c", "I", "getWeight", "d", "getPort", "httpdns_release"}, k = 1, mv = {1, 4, 0})
+/* renamed from: com.oplus.aiunit.vision.lg6, reason: from toString */
+/* loaded from: classes2.dex */
+public final /* data */ class DnsInfo {
+
+    /* renamed from: a, reason: from kotlin metadata and from toString */
+    @NotNull
+    public final String ip;
+
+    /* renamed from: b, reason: from kotlin metadata and from toString */
+    public final long ttl;
+
+    /* renamed from: c, reason: from kotlin metadata and from toString */
+    public final int weight;
+
+    /* renamed from: d, reason: from kotlin metadata and from toString */
+    public final int port;
+
+    public DnsInfo(@NotNull String ip, long j, int i, int i2) {
+        Intrinsics.checkNotNullParameter(ip, "ip");
+        this.ip = ip;
+        this.ttl = j;
+        this.weight = i;
+        this.port = i2;
+    }
+
+    @NotNull
+    /* renamed from: a, reason: from getter */
+    public final String getIp() {
+        return this.ip;
+    }
+
+    public boolean equals(@Nullable Object other) {
+        if (this == other) {
+            return true;
+        }
+        if (!(other instanceof DnsInfo)) {
+            return false;
+        }
+        DnsInfo dnsInfo = (DnsInfo) other;
+        return Intrinsics.areEqual(this.ip, dnsInfo.ip) && this.ttl == dnsInfo.ttl && this.weight == dnsInfo.weight && this.port == dnsInfo.port;
+    }
+
+    public int hashCode() {
+        String str = this.ip;
+        int iHashCode = str != null ? str.hashCode() : 0;
+        long j = this.ttl;
+        return (((((iHashCode * 31) + ((int) (j ^ (j >>> 32)))) * 31) + this.weight) * 31) + this.port;
+    }
+
+    @NotNull
+    public String toString() {
+        return "DnsInfo(ip=" + this.ip + ", ttl=" + this.ttl + ", weight=" + this.weight + ", port=" + this.port + ")";
+    }
+}

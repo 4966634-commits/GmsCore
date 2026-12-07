@@ -1,0 +1,16 @@
+package com.google.android.gms.internal.wear_companion;
+
+import kotlin.jvm.functions.Function1;
+
+/* loaded from: classes3.dex */
+final /* synthetic */ class zzcud implements Function1 {
+    static final /* synthetic */ zzcud zza = new zzcud();
+
+    private /* synthetic */ zzcud() {
+    }
+
+    @Override // kotlin.jvm.functions.Function1
+    public final /* synthetic */ Object invoke(Object obj) {
+        return zzcuw.zzG((zzcub) obj);
+    }
+}

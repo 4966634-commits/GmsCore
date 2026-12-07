@@ -1,0 +1,10 @@
+package com.oplus.aiunit.vision;
+
+import java.util.Map;
+
+/* loaded from: classes11.dex */
+public class ash {
+    public static void a(Map<String, String> map) {
+        map.put("1034", "/sport_cast/SportRealTimeActivity");
+    }
+}

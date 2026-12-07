@@ -1,0 +1,87 @@
+package com.support.preference;
+
+/* loaded from: classes12.dex */
+public final class R$style {
+    public static final int COUIInputPreferenceTheme = 2132017577;
+    public static final int COUIPreferenceCategoryStyle = 2132017641;
+    public static final int COUIPreferenceCategoryStyle_Title = 2132017642;
+    public static final int COUIPreferenceDescriptionStyle = 2132017643;
+    public static final int COUIPreferenceSummaryStyle = 2132017644;
+    public static final int COUIPreferenceSummaryStyle_Tiny = 2132017645;
+    public static final int COUIPreferenceTitleStyle = 2132017646;
+    public static final int COUIPreferenceTitleStyle_Tiny = 2132017647;
+    public static final int COUIToolBarInAppBarLayoutStyle = 2132017665;
+    public static final int Preference = 2132017767;
+    public static final int PreferenceAssignment = 2132017831;
+    public static final int PreferenceContent = 2132017833;
+    public static final int PreferenceFocusTitle = 2132017834;
+    public static final int PreferenceFragment_Material_WithToolBar = 2132017837;
+    public static final int PreferenceIcon = 2132017840;
+    public static final int PreferenceLayout = 2132017841;
+    public static final int PreferenceStatusText = 2132017842;
+    public static final int PreferenceStatusText_Tiny = 2132017843;
+    public static final int PreferenceSummary = 2132017844;
+    public static final int PreferenceThemeOverlay_COUITheme = 2132017847;
+    public static final int PreferenceThemeOverlay_COUITheme_Tiny = 2132017848;
+    public static final int PreferenceThemeOverlay_COUITheme_WithToolBar = 2132017849;
+    public static final int PreferenceTitle = 2132017852;
+    public static final int PreferenceWarnTitle = 2132017853;
+    public static final int Preference_COUI = 2132017768;
+    public static final int Preference_COUIRecommendedPreference = 2132017799;
+    public static final int Preference_COUITiny = 2132017800;
+    public static final int Preference_COUITiny_COUIButtonPreference = 2132017801;
+    public static final int Preference_COUITiny_COUIJumpPreference = 2132017802;
+    public static final int Preference_COUITiny_COUILoadInstallProgressPreference = 2132017803;
+    public static final int Preference_COUITiny_COUIMenuPreference = 2132017804;
+    public static final int Preference_COUITiny_COUISelectPreference = 2132017805;
+    public static final int Preference_COUITiny_COUISpannablePreference = 2132017806;
+    public static final int Preference_COUITiny_Category = 2132017807;
+    public static final int Preference_COUITiny_StatusSwitchingPreference = 2132017808;
+    public static final int Preference_COUITiny_SwitchPreferenceLoading = 2132017809;
+    public static final int Preference_COUI_COUIButtonPreference = 2132017769;
+    public static final int Preference_COUI_COUICheckBoxPreference = 2132017770;
+    public static final int Preference_COUI_COUICheckBoxPreference_Tiny = 2132017771;
+    public static final int Preference_COUI_COUICheckBoxWithDividerPreference = 2132017772;
+    public static final int Preference_COUI_COUICheckBoxWithDividerPreference_Tiny = 2132017773;
+    public static final int Preference_COUI_COUIInputPreference = 2132017774;
+    public static final int Preference_COUI_COUIInputPreference_Tiny = 2132017775;
+    public static final int Preference_COUI_COUIJumpPreference = 2132017776;
+    public static final int Preference_COUI_COUILoadInstallProgressPreference = 2132017777;
+    public static final int Preference_COUI_COUIMarkPreference = 2132017778;
+    public static final int Preference_COUI_COUIMarkPreference_Tiny = 2132017779;
+    public static final int Preference_COUI_COUIMenuPreference = 2132017780;
+    public static final int Preference_COUI_COUIRadioWithDividerPreference = 2132017781;
+    public static final int Preference_COUI_COUIRadioWithDividerPreference_Tiny = 2132017782;
+    public static final int Preference_COUI_COUISelectPreference = 2132017783;
+    public static final int Preference_COUI_COUISpannablePreference = 2132017784;
+    public static final int Preference_COUI_COUIStepperPreference = 2132017785;
+    public static final int Preference_COUI_COUISwitchWithDividerPreference = 2132017786;
+    public static final int Preference_COUI_COUISwitchWithDividerPreference_Tiny = 2132017787;
+    public static final int Preference_COUI_COUIWithPopupIcon = 2132017788;
+    public static final int Preference_COUI_Category = 2132017789;
+    public static final int Preference_COUI_CheckBoxPreference = 2132017790;
+    public static final int Preference_COUI_DialogPreference = 2132017791;
+    public static final int Preference_COUI_DialogPreference_Activity = 2132017792;
+    public static final int Preference_COUI_DialogPreference_EditTextPreference = 2132017793;
+    public static final int Preference_COUI_PreferenceScreen = 2132017794;
+    public static final int Preference_COUI_StatusSwitchingPreference = 2132017795;
+    public static final int Preference_COUI_SwitchPreference = 2132017796;
+    public static final int Preference_COUI_SwitchPreferenceCompat = 2132017798;
+    public static final int Preference_COUI_SwitchPreference_Loading = 2132017797;
+    public static final int TextAppearance_COUI_List_Assignment = 2132017998;
+    public static final int TextAppearance_COUI_List_Assignment_End = 2132017999;
+    public static final int TextAppearance_COUI_List_Assignment_End_Tiny = 2132018000;
+    public static final int TextAppearance_COUI_List_Assignment_Tiny = 2132018001;
+    public static final int TextAppearance_COUI_List_FocusTitle = 2132018002;
+    public static final int TextAppearance_COUI_List_WarnTitle = 2132018004;
+    public static final int TextAppearance_COUI_List_WarnTitle_Tiny = 2132018005;
+    public static final int TextAppearance_COUI_Preference_Description = 2132018006;
+    public static final int Widget_COUI_ListView_Group = 2132018574;
+    public static final int Widget_COUI_List_Category = 2132018568;
+    public static final int Widget_COUI_List_Category_Title = 2132018569;
+    public static final int Widget_COUI_List_Category_Title_Tiny = 2132018570;
+    public static final int preferenceClassificationTextStyle = 2132019034;
+
+    private R$style() {
+    }
+}

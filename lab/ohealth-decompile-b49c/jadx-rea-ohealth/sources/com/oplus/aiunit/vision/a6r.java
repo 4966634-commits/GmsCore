@@ -1,0 +1,92 @@
+package com.oplus.aiunit.vision;
+
+import java.util.AbstractCollection;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.Map;
+
+/* loaded from: classes3.dex */
+public final class a6r extends AbstractCollection {
+    public final Map i;
+
+    public a6r(Map map) {
+        this.i = map;
+    }
+
+    @Override // java.util.AbstractCollection, java.util.Collection
+    public final void clear() {
+        this.i.clear();
+    }
+
+    @Override // java.util.AbstractCollection, java.util.Collection
+    public final boolean contains(Object obj) {
+        return this.i.containsValue(obj);
+    }
+
+    @Override // java.util.AbstractCollection, java.util.Collection
+    public final boolean isEmpty() {
+        return this.i.isEmpty();
+    }
+
+    @Override // java.util.AbstractCollection, java.util.Collection, java.lang.Iterable
+    public final Iterator iterator() {
+        return new n5r(this.i.entrySet().iterator());
+    }
+
+    @Override // java.util.AbstractCollection, java.util.Collection
+    public final boolean remove(Object obj) {
+        try {
+            return super.remove(obj);
+        } catch (UnsupportedOperationException unused) {
+            for (Map.Entry entry : this.i.entrySet()) {
+                if (kqq.a(obj, entry.getValue())) {
+                    this.i.remove(entry.getKey());
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    @Override // java.util.AbstractCollection, java.util.Collection
+    public final boolean removeAll(Collection collection) {
+        try {
+            if (collection != null) {
+                return super.removeAll(collection);
+            }
+            throw null;
+        } catch (UnsupportedOperationException unused) {
+            HashSet hashSet = new HashSet();
+            for (Map.Entry entry : this.i.entrySet()) {
+                if (collection.contains(entry.getValue())) {
+                    hashSet.add(entry.getKey());
+                }
+            }
+            return this.i.keySet().removeAll(hashSet);
+        }
+    }
+
+    @Override // java.util.AbstractCollection, java.util.Collection
+    public final boolean retainAll(Collection collection) {
+        try {
+            if (collection != null) {
+                return super.retainAll(collection);
+            }
+            throw null;
+        } catch (UnsupportedOperationException unused) {
+            HashSet hashSet = new HashSet();
+            for (Map.Entry entry : this.i.entrySet()) {
+                if (collection.contains(entry.getValue())) {
+                    hashSet.add(entry.getKey());
+                }
+            }
+            return this.i.keySet().retainAll(hashSet);
+        }
+    }
+
+    @Override // java.util.AbstractCollection, java.util.Collection
+    public final int size() {
+        return this.i.size();
+    }
+}

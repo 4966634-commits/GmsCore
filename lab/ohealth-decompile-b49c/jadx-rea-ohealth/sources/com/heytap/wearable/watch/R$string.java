@@ -1,0 +1,86 @@
+package com.heytap.wearable.watch;
+
+/* loaded from: classes7.dex */
+public final class R$string {
+    public static final int settings_alarm_notify = 2131957824;
+    public static final int settings_alarm_notify_item_content = 2131957825;
+    public static final int settings_alarm_notify_item_content_1 = 2131957826;
+    public static final int settings_alarm_notify_uninstalled_content = 2131957827;
+    public static final int settings_alarm_notify_uninstalled_title = 2131957828;
+    public static final int settings_celsius = 2131957889;
+    public static final int settings_fahrenheit = 2131958077;
+    public static final int watch_interconnection_add_city_2 = 2131962003;
+    public static final int watch_interconnection_add_city_title = 2131962004;
+    public static final int watch_interconnection_air_pressure_title = 2131962005;
+    public static final int watch_interconnection_alarm_watch_app_uninstall = 2131962006;
+    public static final int watch_interconnection_alarm_watch_app_uninstall_desc = 2131962007;
+    public static final int watch_interconnection_always_allow = 2131962008;
+    public static final int watch_interconnection_beaufort_scale = 2131962009;
+    public static final int watch_interconnection_beijing = 2131962010;
+    public static final int watch_interconnection_changsha = 2131962011;
+    public static final int watch_interconnection_default_city = 2131962014;
+    public static final int watch_interconnection_default_city_desc_3 = 2131962015;
+    public static final int watch_interconnection_device_disconnected_retry = 2131962016;
+    public static final int watch_interconnection_dubai = 2131962017;
+    public static final int watch_interconnection_empty_place_holder = 2131962018;
+    public static final int watch_interconnection_feet_per_second_ft_s = 2131962019;
+    public static final int watch_interconnection_guangzhou = 2131962021;
+    public static final int watch_interconnection_hectopascals_hpa = 2131962022;
+    public static final int watch_interconnection_hot_city = 2131962023;
+    public static final int watch_interconnection_hot_international_city = 2131962024;
+    public static final int watch_interconnection_inches_of_mercury_inhg = 2131962025;
+    public static final int watch_interconnection_kilometers_km = 2131962026;
+    public static final int watch_interconnection_kilometers_per_hour_km_h = 2131962027;
+    public static final int watch_interconnection_loading = 2131962028;
+    public static final int watch_interconnection_loc_permission_granted = 2131962029;
+    public static final int watch_interconnection_location_permission = 2131962030;
+    public static final int watch_interconnection_location_permission_desc_2 = 2131962031;
+    public static final int watch_interconnection_london = 2131962032;
+    public static final int watch_interconnection_meters_per_second_m_s = 2131962033;
+    public static final int watch_interconnection_miles_mi = 2131962034;
+    public static final int watch_interconnection_miles_per_hour_mph = 2131962035;
+    public static final int watch_interconnection_millimeters_of_mercury_mmhg = 2131962036;
+    public static final int watch_interconnection_moscow = 2131962037;
+    public static final int watch_interconnection_n_hours = 2131962038;
+    public static final int watch_interconnection_n_hours_decimal = 2131962039;
+    public static final int watch_interconnection_nanjing = 2131962040;
+    public static final int watch_interconnection_nautical_miles_per_hour_knots = 2131962041;
+    public static final int watch_interconnection_newyork = 2131962042;
+    public static final int watch_interconnection_no_search_result = 2131962043;
+    public static final int watch_interconnection_not_select = 2131962044;
+    public static final int watch_interconnection_paris = 2131962045;
+    public static final int watch_interconnection_rome = 2131962047;
+    public static final int watch_interconnection_search_city_hint = 2131962048;
+    public static final int watch_interconnection_search_location_2 = 2131962049;
+    public static final int watch_interconnection_shanghai = 2131962050;
+    public static final int watch_interconnection_shenzhen = 2131962051;
+    public static final int watch_interconnection_singapore = 2131962052;
+    public static final int watch_interconnection_suzhou = 2131962053;
+    public static final int watch_interconnection_sydney = 2131962054;
+    public static final int watch_interconnection_temp_unit = 2131962055;
+    public static final int watch_interconnection_temperature_title = 2131962056;
+    public static final int watch_interconnection_tianjin = 2131962057;
+    public static final int watch_interconnection_time_ahead = 2131962058;
+    public static final int watch_interconnection_time_behind = 2131962059;
+    public static final int watch_interconnection_today = 2131962060;
+    public static final int watch_interconnection_tokyo = 2131962061;
+    public static final int watch_interconnection_tomorrow = 2131962062;
+    public static final int watch_interconnection_visibility_title = 2131962063;
+    public static final int watch_interconnection_wind_title = 2131962064;
+    public static final int watch_interconnection_world_clock_add_limit_reached = 2131962065;
+    public static final int watch_interconnection_world_clock_cancel = 2131962066;
+    public static final int watch_interconnection_world_clock_city_added = 2131962067;
+    public static final int watch_interconnection_world_clock_delete = 2131962068;
+    public static final int watch_interconnection_world_clock_delete_confirm_title = 2131962069;
+    public static final int watch_interconnection_world_clock_deselect_all = 2131962070;
+    public static final int watch_interconnection_world_clock_empty = 2131962071;
+    public static final int watch_interconnection_world_clock_select_all = 2131962072;
+    public static final int watch_interconnection_world_clock_select_items = 2131962073;
+    public static final int watch_interconnection_world_clock_selected_count = 2131962074;
+    public static final int watch_interconnection_world_clock_title = 2131962075;
+    public static final int watch_interconnection_wuhan = 2131962076;
+    public static final int watch_interconnection_yesterday = 2131962077;
+
+    private R$string() {
+    }
+}

@@ -1,0 +1,24 @@
+package com.google.android.libraries.wear.companion.timesync.impl;
+
+import kotlin.coroutines.Continuation;
+import kotlin.coroutines.jvm.internal.ContinuationImpl;
+
+/* loaded from: classes4.dex */
+final class zzl extends ContinuationImpl {
+    /* synthetic */ Object zza;
+    final /* synthetic */ zzr zzb;
+    int zzc;
+
+    /* JADX WARN: 'super' call moved to the top of the method (can break code semantics) */
+    public zzl(zzr zzrVar, Continuation continuation) {
+        super(continuation);
+        this.zzb = zzrVar;
+    }
+
+    @Override // kotlin.coroutines.jvm.internal.BaseContinuationImpl
+    public final Object invokeSuspend(Object obj) {
+        this.zza = obj;
+        this.zzc |= Integer.MIN_VALUE;
+        return this.zzb.zzk(this);
+    }
+}
