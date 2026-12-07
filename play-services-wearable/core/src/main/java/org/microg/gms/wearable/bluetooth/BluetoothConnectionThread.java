@@ -206,12 +206,11 @@ public class BluetoothConnectionThread extends Thread implements Closeable {
                 + " uuid=" + WEAR_BT_UUID + " bonded=" + (btDevice.getBondState()
                 == BluetoothDevice.BOND_BONDED));
 
-        socket = btDevice.createRfcommSocketToServiceRecord(WEAR_BT_UUID);
-
         if (btAdapter.isDiscovering()) {
             btAdapter.cancelDiscovery();
         }
 
+        socket = WearBluetoothRfcomm.open(btDevice, WEAR_BT_UUID);
         connectSocketWithTimeout(socket);
 
         Log.d(TAG, "Socket connected to " + config.address);
