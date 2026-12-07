@@ -9,6 +9,7 @@ import android.Manifest;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.content.Context;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.os.ParcelUuid;
@@ -28,6 +29,7 @@ import org.microg.gms.wearable.WearableService;
 import org.microg.gms.wearable.WearDebugPreferences;
 import org.microg.gms.wearable.bluetooth.WearInboundListenDebug;
 import org.microg.gms.wearable.bluetooth.WearableBtUuid;
+import org.microg.gms.wearable.core.BuildConfig;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -92,6 +94,8 @@ public final class WearDiagnosticsExporter {
         StringBuilder sb = new StringBuilder(24_576);
         sb.append("microG Wear OS diagnostics\n");
         sb.append("generated: ").append(stamp).append('\n');
+        sb.append("gms_build_git_sha: ").append(readWearBuildShaFromApkMeta(app)).append('\n');
+        sb.append("gms_restore_base: c592f31e\n");
         sb.append("gms_package: ").append(app.getPackageName()).append('\n');
         WearableServiceInitStatus.ensureInitialized(app);
         WearableServiceInitStatus.WearableImplActive serviceState =
@@ -312,5 +316,18 @@ public final class WearDiagnosticsExporter {
         }
         db.close();
         sb.append('\n');
+    }
+
+    private static String readWearBuildShaFromApkMeta(Context app) {
+        try {
+            ApplicationInfo ai = app.getPackageManager().getApplicationInfo(
+                    app.getPackageName(), PackageManager.GET_META_DATA);
+            if (ai.metaData != null) {
+                String sha = ai.metaData.getString("org.microg.gms.wear.build_git_sha_short");
+                if (!TextUtils.isEmpty(sha)) return sha;
+            }
+        } catch (PackageManager.NameNotFoundException ignored) {
+        }
+        return BuildConfig.WEAR_BUILD_GIT_SHA;
     }
 }

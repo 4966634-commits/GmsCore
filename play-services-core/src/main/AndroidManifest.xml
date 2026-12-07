@@ -209,6 +209,13 @@
 
         <library android:name="com.google.android.gms" />
 
+        <meta-data
+            android:name="org.microg.gms.wear.build_git_sha"
+            android:value="${wearGitSha}" />
+        <meta-data
+            android:name="org.microg.gms.wear.build_git_sha_short"
+            android:value="${wearGitShaShort}" />
+
         <!-- Provision -->
 
         <service

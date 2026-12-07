@@ -1706,7 +1706,7 @@ public class WearableServiceImpl extends IWearableService.Stub {
                 callbacks.onGetCapabilityResponse(new GetCapabilityResponse(0, capabilityInfo));
             } catch (Exception e) {
                 Log.e(TAG, "getConnectedCapability failed", e);
-                WearDiagnostics.logException("api_getConnectedCapability", e);
+                WearDiagnostics.info("api_getConnectedCapability_failed err=" + e.getMessage());
                 callbacks.onGetCapabilityResponse(new GetCapabilityResponse(13, null));
             }
         });

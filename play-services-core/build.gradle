@@ -138,7 +138,12 @@ android {
         multiDexEnabled true
         multiDexKeepProguard file('multidex-keep.pro')
 
-        manifestPlaceholders = [appLabel:"@string/gms_app_name"]
+        manifestPlaceholders = [
+                appLabel: "@string/gms_app_name",
+                wearGitSha: wearBuildGitSha,
+                wearGitShaShort: wearBuildGitSha.length() >= 12
+                        ? wearBuildGitSha.substring(0, 12) : wearBuildGitSha,
+        ]
         resValue "string", "package_id", "com.google.android.gms"
 
         buildConfigField "String", "SAFETYNET_KEY", "\"${localProperties.get("safetynet.key", "")}\""

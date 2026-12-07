@@ -29,9 +29,12 @@ android {
         versionName version
         minSdkVersion androidMinSdk
         targetSdkVersion androidTargetSdk
+        buildConfigField "String", "WEAR_BUILD_GIT_SHA",
+                "\"${rootProject.hasProperty('wearBuildGitSha') ? wearBuildGitSha : 'unknown'}\""
     }
 
     buildFeatures {
+        buildConfig = true
         dataBinding = true
     }
 

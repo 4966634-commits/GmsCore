@@ -453,7 +453,8 @@ public class WearableImpl {
             }
             return nodes;
         } catch (Throwable t) {
-            WearDiagnostics.logException("augmentCapabilityNodes", t);
+            WearDiagnostics.info("augmentCapabilityNodes_failed err="
+                    + t.getClass().getSimpleName() + " " + t.getMessage());
             return fromDataLayer != null ? new HashSet<>(fromDataLayer) : new HashSet<String>();
         }
     }
