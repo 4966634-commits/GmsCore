@@ -128,7 +128,8 @@ public final class WearDiagnosticsExporter {
                 + "oobe_oem_setup_info_in ohealth_data_in ohealth_msg_in ohealth_api_acceptTerms "
                 + "handshake_preamble oobe_forced_peek oobe_wait_peer_connect handshake_oobe_wait_peer "
                 + "peer_first_connect handshake_inbound connect_inbound handshake_local_identity "
-                + "rfcomm_open_ok secure_sdp "
+                + "rfcomm_open_ok secure_sdp rfcomm_outbound_deferred_oobe "
+                + "rfcomm_outbound_defer_wait rfcomm_outbound_defer_cleared "
                 + "rfcomm_inbound_server_listen rfcomm_fast_close rfcomm_socket_eof "
                 + "peer_appkey_mapped\n");
         sb.append("pairing_playbook: play-services-wearable/core/PAIRING-OWNER-CAPTURE.md\n");

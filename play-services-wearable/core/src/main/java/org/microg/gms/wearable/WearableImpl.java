@@ -70,6 +70,9 @@ import org.microg.gms.wearable.bluetooth.BleManager;
 import org.microg.gms.wearable.bluetooth.WearableBtUuid;
 import org.microg.gms.wearable.bluetooth.BluetoothClient;
 import org.microg.gms.wearable.bluetooth.BluetoothServer;
+import org.microg.gms.wearable.bluetooth.WearOobeOutboundGate;
+import org.microg.gms.wearable.bluetooth.WearRfcommHandshakeBackoff;
+import org.microg.gms.wearable.bluetooth.WearRfcommReconnectPrefs;
 import org.microg.gms.wearable.network.NetworkConnectionManager;
 import org.microg.gms.wearable.channel.ChannelAssetApiEnum;
 import org.microg.gms.wearable.channel.ChannelCallbacks;
@@ -1803,6 +1806,8 @@ public class WearableImpl {
                 if (config.role == ROLE_CLIENT && !TextUtils.isEmpty(config.address)
                         && TextUtils.isEmpty(config.peerNodeId)) {
                     ensureInboundServerForWatch(config.address, config.packageName,
+                            "connection_enable_oobe_client");
+                    WearOobeOutboundGate.deferOutboundForOobe(config.address,
                             "connection_enable_oobe_client");
                 }
                 handleLegacy(config, true);

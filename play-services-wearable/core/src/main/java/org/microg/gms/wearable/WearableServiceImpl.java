@@ -212,9 +212,11 @@ public class WearableServiceImpl extends IWearableService.Stub {
                 wearable.createConnection(config);
                 if (config.role == WearableImpl.ROLE_CLIENT
                         && (config.type == WearableImpl.TYPE_BLUETOOTH_RFCOMM || config.type == 5)
-                        && config.address != null) {
+                        && config.address != null && config.peerNodeId == null) {
                     wearable.ensureInboundServerForWatch(config.address, packageName,
                             "api_putConfig_client");
+                    org.microg.gms.wearable.bluetooth.WearOobeOutboundGate.deferOutboundForOobe(
+                            config.address, "api_putConfig_client");
                 }
                 wearable.enableConnection(config.name);
                 if (config.role == WearableImpl.ROLE_SERVER

@@ -15,6 +15,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.Build;
 import android.provider.Settings;
+import android.text.TextUtils;
 import android.util.Log;
 
 import androidx.annotation.RequiresPermission;
@@ -243,10 +244,29 @@ public class BluetoothServer implements Closeable {
             if (config.type != WearableImpl.TYPE_BLUETOOTH_RFCOMM && config.type != 5) {
                 return;
             }
-            serverSocket = bluetoothAdapter.listenUsingRfcommWithServiceRecord(name, WEAR_UUID);
+            boolean oobeServer = TextUtils.isEmpty(config.peerNodeId);
+            if (oobeServer) {
+                try {
+                    serverSocket = bluetoothAdapter.listenUsingInsecureRfcommWithServiceRecord(
+                            name, WEAR_UUID);
+                    WearDiagnostics.info("rfcomm_inbound_server_listen config=" + name
+                            + " method=insecure_sdp uuid=" + WEAR_UUID + " watch_address="
+                            + config.address);
+                } catch (IOException insecureErr) {
+                    Log.w(TAG, "Insecure RFCOMM server failed, trying secure", insecureErr);
+                    serverSocket = bluetoothAdapter.listenUsingRfcommWithServiceRecord(name,
+                            WEAR_UUID);
+                    WearDiagnostics.info("rfcomm_inbound_server_listen config=" + name
+                            + " method=secure_sdp uuid=" + WEAR_UUID + " watch_address="
+                            + config.address);
+                }
+            } else {
+                serverSocket = bluetoothAdapter.listenUsingRfcommWithServiceRecord(name, WEAR_UUID);
+                WearDiagnostics.info("rfcomm_inbound_server_listen config=" + name
+                        + " method=secure_sdp uuid=" + WEAR_UUID + " watch_address="
+                        + config.address);
+            }
             Log.d(TAG, "RFCOMM server socket created on UUID: " + WEAR_UUID);
-            WearDiagnostics.info("rfcomm_inbound_server_listen config=" + name + " uuid="
-                    + WEAR_UUID + " watch_address=" + config.address);
 
         }
 
@@ -265,6 +285,7 @@ public class BluetoothServer implements Closeable {
                 Log.d(TAG, "Client connected from: " + peer);
                 WearDiagnostics.info("rfcomm_inbound_server_accept address=" + peer
                         + " config_name=" + (config.name != null ? config.name : "server"));
+                WearOobeOutboundGate.clearDefer(peer, "inbound_server_accept");
                 handleConnection(clientSocket);
             }
         }
@@ -278,6 +299,7 @@ public class BluetoothServer implements Closeable {
 
                     String localNodeId = wearable.getLocalNodeId();
 
+                    boolean oobe = TextUtils.isEmpty(config.peerNodeId);
                     BluetoothWearableConnection connection = new BluetoothWearableConnection(
                             clientSocket,
                             new ConnectHandshake.LocalIdentity(
@@ -290,7 +312,7 @@ public class BluetoothServer implements Closeable {
                                     config.migrating
                                             ? wearable.getClockworkNodePreferences().getPeerNodeId()
                                             : null),
-                            WearableConnection.NOOP);
+                            WearableConnection.NOOP, "inbound_server", oobe);
 
                     if (!connection.handshake(context)) {
                         Log.w(TAG, "Handshake failed for "

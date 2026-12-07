@@ -250,17 +250,15 @@ public class BluetoothConnectionThread extends Thread implements Closeable {
         isConnected = true;
         markActivity();
 
-        // Phone node Connect.packageName must match hosting GMS (not companion app id).
-        String connectPackage = context.getPackageName();
         WearDiagnostics.info("handshake_local_identity address=" + config.address
-                + " connect_package=" + connectPackage + " config_package="
-                + config.packageName);
+                + " connect_package=null config_package=" + config.packageName
+                + " gms=" + context.getPackageName());
         ConnectHandshake.LocalIdentity local = new ConnectHandshake.LocalIdentity(
                 wearableImpl.getLocalNodeId(),
                 Build.MODEL,
                 getAndroidId(),
                 wearableImpl.getClockworkNodePreferences().getNetworkId(),
-                connectPackage,
+                null,
                 config.migrating,
                 config.migrating ? wearableImpl.getClockworkNodePreferences().getPeerNodeId() : null
         );

@@ -123,13 +123,9 @@ public class BluetoothWearableConnection extends WearableConnection {
                     WearDiagnostics.info("handshake_preamble address=" + address
                             + " oobe_forced_peek=true (ignore skip_handshake_peek)");
                 }
-                int peekMs = oobeUnprovisionedPeer ? 280 : 100;
+                int peekMs = oobeUnprovisionedPeer ? 120 : 100;
                 handshakePreambleBytes = WearHandshakeDiagnostics.quickPeekPushback(pushback,
                         address, rfcommOpenMethod, peekMs);
-                if (oobeUnprovisionedPeer && handshakePreambleBytes == 0) {
-                    handshakePreambleBytes = WearHandshakeDiagnostics.quickPeekPushback(pushback,
-                            address, rfcommOpenMethod, 180);
-                }
             }
         } catch (IOException e) {
             WearRfcommTiming.logSocketEnd(address, "prep_failed",
@@ -156,7 +152,7 @@ public class BluetoothWearableConnection extends WearableConnection {
         watchdogHandler.postDelayed(timeoutWatchdog, HANDSHAKE_TIMEOUT_MS);
 
         try {
-            int oobeWaitMs = oobeUnprovisionedPeer && handshakePreambleBytes == 0 ? 900 : 0;
+            int oobeWaitMs = 0;
             Connect peer = ConnectHandshake.perform(this, localIdentity, handshakePreambleBytes,
                     oobeWaitMs);
 

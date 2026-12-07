@@ -8,6 +8,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.text.TextUtils;
 import android.util.Log;
 
 import androidx.annotation.RequiresPermission;
@@ -23,6 +24,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 
 public class BluetoothClient implements Closeable {
     private static final String TAG = "GmsWearBtClient";
@@ -232,6 +234,22 @@ public class BluetoothClient implements Closeable {
 
             if (btAdapter == null || !btAdapter.isEnabled()) {
                 Log.w(TAG, "Bluetooth not available, deferring connection");
+                return;
+            }
+
+            long deferMs = WearOobeOutboundGate.remainingDeferMs(address);
+            if (deferMs > 0 && TextUtils.isEmpty(config.peerNodeId)
+                    && TextUtils.isEmpty(config.nodeId)) {
+                WearDiagnostics.info("rfcomm_outbound_defer_wait address=" + address
+                        + " remain_ms=" + deferMs);
+                executor.schedule(() -> {
+                    synchronized (BluetoothClient.this) {
+                        ConnectionConfiguration cfg = configurations.get(address);
+                        if (cfg != null) {
+                            startConnection(cfg);
+                        }
+                    }
+                }, deferMs, TimeUnit.MILLISECONDS);
                 return;
             }
 
