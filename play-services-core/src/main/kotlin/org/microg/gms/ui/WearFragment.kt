@@ -6,8 +6,12 @@
 package org.microg.gms.ui
 
 import android.annotation.SuppressLint
+import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.os.Bundle
+import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
+import androidx.core.content.FileProvider
 import androidx.core.os.bundleOf
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
@@ -19,6 +23,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.microg.gms.wearable.ConfigurationDatabaseHelper
+import org.microg.gms.wearable.diag.WearDiagnosticsExporter
 
 class WearFragment : PreferenceFragmentCompat() {
 
@@ -47,6 +52,47 @@ class WearFragment : PreferenceFragmentCompat() {
 
         val recreateBtn =
             preferenceScreen.findPreference<Preference>("pref_recreate_connection_table")
+
+        val exportDiag =
+            preferenceScreen.findPreference<Preference>("pref_wear_export_diagnostics")
+        val debuggable =
+            (requireContext().applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        exportDiag?.isVisible = debuggable
+        exportDiag?.setOnPreferenceClickListener {
+            lifecycleScope.launch(Dispatchers.IO) {
+                try {
+                    val file = WearDiagnosticsExporter.export(requireContext())
+                    val uri = FileProvider.getUriForFile(
+                        requireContext(),
+                        "${requireContext().packageName}.fileprovider",
+                        file
+                    )
+                    val share = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        putExtra(Intent.EXTRA_SUBJECT, file.name)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    withContext(Dispatchers.Main) {
+                        startActivity(
+                            Intent.createChooser(
+                                share,
+                                getString(R.string.pref_wear_export_diagnostics_chooser)
+                            )
+                        )
+                    }
+                } catch (e: Exception) {
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(
+                            requireContext(),
+                            getString(R.string.pref_wear_export_diagnostics_failed, e.message),
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+            }
+            true
+        }
 
         recreateBtn?.setOnPreferenceClickListener {
 

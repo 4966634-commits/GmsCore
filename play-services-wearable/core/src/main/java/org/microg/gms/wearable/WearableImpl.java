@@ -59,6 +59,8 @@ import com.google.android.gms.wearable.internal.PutDataRequest;
 import org.microg.gms.common.PackageUtils;
 import org.microg.gms.common.RemoteListenerProxy;
 import org.microg.gms.common.Utils;
+import org.microg.gms.wearable.datalayer.PeerSignatureMatcher;
+import org.microg.gms.wearable.diag.WearDiagnostics;
 import org.microg.gms.wearable.bluetooth.BleManager;
 import org.microg.gms.wearable.bluetooth.BluetoothClient;
 import org.microg.gms.wearable.bluetooth.BluetoothServer;
@@ -149,6 +151,7 @@ public class WearableImpl {
 
     private RpcMessageTransport rpcTransport;
     private TrustedPeersService trustedPeersService;
+    private final PeerSignatureMatcher peerSignatureMatcher;
 
     private final Map<String, ConnectionRestrictions> nodeRestrictions = new ConcurrentHashMap<>();
 
@@ -164,6 +167,7 @@ public class WearableImpl {
             @Override public void onWriteFailed(String nodeId) { closeConnection(nodeId); }
         });
         this.migrationTracker = new NodeMigrationTracker(nodeDatabase);
+        this.peerSignatureMatcher = new PeerSignatureMatcher(context);
 
         Map<String, ConnectionConfiguration> best = new HashMap<>();
         for (ConnectionConfiguration c : configDatabase.getAllConfigurations()) {
@@ -350,14 +354,43 @@ public class WearableImpl {
     }
 
     boolean matchesInstalledSignature(String packageName, String signatureDigest) {
-        if (android.text.TextUtils.isEmpty(packageName) || android.text.TextUtils.isEmpty(signatureDigest)) {
-            return false;
+        return peerSignatureMatcher.matchesInstalled(packageName, signatureDigest);
+    }
+
+    /**
+     * Maps a peer {@link AppKey} from the watch to a locally installed package (trusted-peer metadata
+     * or same signing certificate), for third-party Data Layer apps such as Sleep as Android.
+     */
+    public AppKey resolvePeerAppKey(String sourceNodeId, AppKey rawKey) {
+        if (rawKey == null) return null;
+        AppKey key = rawKey;
+        if (trustedPeersService != null) {
+            AppKey fromTrust = trustedPeersService.resolveAppKey(sourceNodeId, key);
+            if (!fromTrust.equals(key)) {
+                return fromTrust;
+            }
         }
-        try {
-            return signatureDigest.equals(org.microg.gms.common.PackageUtils.firstSignatureDigest(context, packageName));
-        } catch (Exception e) {
-            return false;
+        AppKey before = key;
+        key = peerSignatureMatcher.resolvePeerAppKey(sourceNodeId, key);
+        if (!key.equals(before)) {
+            WearDiagnostics.logAppKeyMapped(before.packageName, key.packageName,
+                    key.signatureDigest != null ? key.signatureDigest : "", sourceNodeId);
+        } else if (!peerSignatureMatcher.matchesInstalled(key.packageName,
+                key.signatureDigest != null ? key.signatureDigest : "")) {
+            WearDiagnostics.logPeerSignatureIssue(context, "unknown_peer_appkey", before.packageName,
+                    before.signatureDigest, sourceNodeId, displayNameForNode(sourceNodeId));
         }
+        return key;
+    }
+
+    private String displayNameForNode(String nodeId) {
+        if (nodeId == null) return null;
+        for (NodeParcelable node : getConnectedNodesParcelableList()) {
+            if (nodeId.equals(node.getId())) return node.getDisplayName();
+        }
+        ConnectionConfiguration cfg = getConfigurationByNodeId(nodeId);
+        if (cfg == null) cfg = getConfigurationByPeerNodeId(nodeId);
+        return cfg != null ? cfg.name : null;
     }
 
     boolean isCurrentConnection(String nodeId, WearableConnection connection) {
@@ -736,11 +769,8 @@ public class WearableImpl {
         if (restrictions != null && !ConnectionRestrictionFilter.isDataItemAllowed(
                     restrictions, record.packageName,
                     record.dataItem != null ? record.dataItem.uri : null)) {
-            if (Log.isLoggable(TAG, Log.DEBUG)) {
-                Log.d(TAG, "syncRecordToPeer: filtered out " + record.packageName + " "
-                        + (record.dataItem != null ? record.dataItem.uri : null)
-                        + " for restricted node " + nodeId);
-            }
+            WearDiagnostics.logDataItemBlocked("sync_restricted", record.packageName, nodeId,
+                    record.dataItem != null ? record.dataItem.path : null);
             return true;
         }
 
@@ -1210,6 +1240,7 @@ public class WearableImpl {
 
     public void onPeerConnected(NodeParcelable node) {
         Log.d(TAG, "onPeerConnected: " + node);
+        WearDiagnostics.peerConnected(node.getId(), node.getDisplayName());
         Uri uri = new Uri.Builder().scheme("wear").authority(node.getId()).build();
         Intent intent = new Intent("com.google.android.gms.wearable.NODE_CHANGED", uri);
         invokeListeners(intent, listener -> listener.onPeerConnected(node));

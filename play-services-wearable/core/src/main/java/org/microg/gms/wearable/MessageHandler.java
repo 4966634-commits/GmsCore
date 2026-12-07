@@ -40,6 +40,7 @@ import org.microg.gms.common.Utils;
 import org.microg.gms.profile.Build;
 import org.microg.gms.settings.SettingsContract;
 import org.microg.gms.wearable.channel.ChannelManager;
+import org.microg.gms.wearable.diag.WearDiagnostics;
 import org.microg.gms.wearable.proto.AckAsset;
 import org.microg.gms.wearable.proto.ControlMessage;
 import org.microg.gms.wearable.proto.DataSyncTrackingMessage;
@@ -287,7 +288,10 @@ public class MessageHandler extends ServerMessageListener {
                 }
             }
         }
-        for (DataItemRecord r : nowReady) wearable.dispatchDataChanged(r);
+        for (DataItemRecord r : nowReady) {
+            wearable.dispatchDataChanged(r);
+            wearable.syncRecordToAll(r);
+        }
     }
 
     private void scheduleAutoAck(final WearableImpl.PendingRpcRequest pending,
@@ -372,8 +376,7 @@ public class MessageHandler extends ServerMessageListener {
         final String sourceNodeId = TextUtils.isEmpty(request.sourceNodeId) ? peerNodeId : request.sourceNodeId;
 
         if (peerNodeId != null && !wearable.isPackageAllowedForNode(peerNodeId, packageName)) {
-            Log.w(TAG, "onRpcRequest: dropping " + path + " from node " + peerNodeId
-                    + ", package " + packageName + " is not allowed by connection restrictions");
+            WearDiagnostics.logDataItemBlocked("rpc_package_denied", packageName, peerNodeId, path);
             return;
         }
 
@@ -621,13 +624,16 @@ public class MessageHandler extends ServerMessageListener {
         Log.d(TAG, "handleRpcRequest from " + sourceNodeId + ": path=" + request.path);
 
         if (request.rawData != null) {
+            AppKey rawKey = new AppKey(request.packageName,
+                    request.signatureDigest != null ? request.signatureDigest : "");
+            AppKey resolved = wearable.resolvePeerAppKey(sourceNodeId, rawKey);
             MessageEventParcelable messageEvent = new MessageEventParcelable(
                     request.requestId,
                     request.path,
                     request.rawData.toByteArray(),
                     sourceNodeId
             );
-            sendMessageReceived(request.packageName, messageEvent);
+            sendMessageReceived(resolved.packageName, messageEvent);
         }
     }
 
@@ -654,11 +660,18 @@ public class MessageHandler extends ServerMessageListener {
         record.assetsAreReady = missingAssets.isEmpty();
 
         AppKey rawKey = new AppKey(record.packageName, record.signatureDigest);
-        AppKey resolvedKey = wearable.getTrustedPeersService().resolveAppKey(sourceNodeId, rawKey);
+        AppKey resolvedKey = wearable.resolvePeerAppKey(sourceNodeId, rawKey);
         record.packageName = resolvedKey.packageName;
         record.signatureDigest = resolvedKey.signatureDigest;
 
-        wearable.putDataItem(record);
+        WearableMediaBridge.logUnknownWatchMediaKeyIfNeeded(sourceNodeId, record.packageName,
+                record.signatureDigest);
+
+        record = wearable.putDataItem(record);
+
+        if (record.assetsAreReady) {
+            wearable.syncRecordToAll(record);
+        }
 
         if (!missingAssets.isEmpty()) {
             if (connection != null)

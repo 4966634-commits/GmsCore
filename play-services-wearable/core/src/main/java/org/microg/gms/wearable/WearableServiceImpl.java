@@ -1714,6 +1714,9 @@ public class WearableServiceImpl extends IWearableService.Stub {
                 } finally {
                     dataHolder.close();
                 }
+
+                callbacks.onGetAllCapabilitiesResponse(new GetAllCapabilitiesResponse(0,
+                        new ArrayList<>(capabilitiesMap.values())));
             } catch (Exception e) {
                 Log.e(TAG, "getAllCapabilities failed", e);
                 callbacks.onGetAllCapabilitiesResponse(new GetAllCapabilitiesResponse(13, new ArrayList<>()));

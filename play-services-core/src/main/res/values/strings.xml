@@ -517,6 +517,10 @@ Please set up a password, PIN, or pattern lock screen."</string>
     <string name="pref_wear_recreate_warning_negative">Cancel</string>
     <string name="wearable_tos_accept">I agree</string>
     <string name="wearable_tos_more">More</string>
+    <string name="pref_wear_export_diagnostics_title">Export Wear diagnostics</string>
+    <string name="pref_wear_export_diagnostics_summary">Write connected nodes, capabilities, peer cert digests and recent WearDiag log lines to a shareable text file (debug builds).</string>
+    <string name="pref_wear_export_diagnostics_chooser">Share Wear diagnostics</string>
+    <string name="pref_wear_export_diagnostics_failed">Export failed: <xliff:g example="reason">%1$s</xliff:g></string>
 
     <!-- SmartDevice account transfer -->
     <string name="smartdevice_confirm_transfer_title">Copy account to <xliff:g example="OnePlus Watch 3">%1$s</xliff:g>?</string>

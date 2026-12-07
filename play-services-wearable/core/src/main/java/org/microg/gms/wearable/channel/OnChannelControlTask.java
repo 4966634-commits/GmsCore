@@ -83,7 +83,7 @@ public class OnChannelControlTask extends ChannelTask {
 
         String sigDigest = control.signatureDigest != null ? control.signatureDigest : "";
         AppKey rawKey = new AppKey(control.packageName, sigDigest);
-        AppKey resolvedKey = channelManager.trustedPeers.resolveAppKey(sourceNodeId, rawKey);
+        AppKey resolvedKey = channelManager.getWearable().resolvePeerAppKey(sourceNodeId, rawKey);
         if (!resolvedKey.equals(rawKey)) {
             Log.d(TAG, "Trusted-peer resolution: " + rawKey.packageName
                     + " → " + resolvedKey.packageName + " for node " + sourceNodeId);

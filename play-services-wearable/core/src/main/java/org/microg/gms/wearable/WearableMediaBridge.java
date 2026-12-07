@@ -28,6 +28,7 @@ import android.util.Log;
 
 import com.google.android.gms.wearable.DataMap;
 
+import org.microg.gms.wearable.diag.WearDiagnostics;
 import org.microg.gms.wearable.media.MediaCommandParser;
 import org.microg.gms.wearable.media.MediaPublication;
 
@@ -94,14 +95,33 @@ public class WearableMediaBridge extends NotificationListenerService {
         return packageName != null && COMMAND_PACKAGE_SET.contains(packageName);
     }
 
+    static boolean isKnownMediaSignature(String signatureDigest) {
+        if (signatureDigest == null) return false;
+        for (String known : MEDIA_SIGNATURES) {
+            if (known.equalsIgnoreCase(signatureDigest)) return true;
+        }
+        return false;
+    }
+
+    static void logUnknownWatchMediaKeyIfNeeded(String nodeId, String packageName, String signature) {
+        if (!MEDIA_PACKAGE.equals(packageName) || isKnownMediaSignature(signature)) return;
+        WearDiagnostics.logUnknownMediaSignature(packageName, signature, nodeId);
+    }
+
     static boolean dispatch(String packageName, String signature, String path, String peerNodeId,
                             WearableConnection connection, byte[] payload) {
         WearableImpl implementation = wearable;
         WearableMediaBridge current = listener;
         if (implementation == null || current == null || peerNodeId == null
                 || !current.allowed || !implementation.isCurrentConnection(peerNodeId, connection)
-                || !implementation.matchesInstalledSignature(packageName, signature)
                 || !isCommandPackage(packageName) || !MEDIA_PATH.equals(path)) return false;
+        if (!implementation.matchesInstalledSignature(packageName, signature)) {
+            if (isCommandPackage(packageName)) {
+                WearDiagnostics.logPeerSignatureIssue(implementation.getContext(),
+                        "media_command_signature_mismatch", packageName, signature, peerNodeId, null);
+            }
+            return false;
+        }
         MediaCommandParser.Command command = MediaCommandParser.parse(payload);
         final MediaController selectedController = current.selected;
         if (command == null || !current.pendingCommands.tryAcquire()) return false;

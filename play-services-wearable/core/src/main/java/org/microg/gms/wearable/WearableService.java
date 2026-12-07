@@ -156,6 +156,10 @@ public class WearableService extends BaseService {
         return names;
     }
 
+    public static WearableImpl getActiveWearableOrNull() {
+        return activeWearable;
+    }
+
     @Override
     public void handleServiceRequest(IGmsCallbacks callback, GetServiceRequest request, GmsService service) throws RemoteException {
         PackageUtils.getAndCheckCallingPackage(this, request.packageName);

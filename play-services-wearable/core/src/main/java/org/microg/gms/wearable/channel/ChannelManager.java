@@ -116,6 +116,10 @@ public class ChannelManager {
         this.trustedPeers = trustedPeers;
     }
 
+    public WearableImpl getWearable() {
+        return wearable;
+    }
+
     public void setCallbacks(ChannelAssetApiEnum origin, ChannelCallbacks callbacks) {
         synchronized (callbacksLock) {
             if (callbacks == null) {
