@@ -55,6 +55,7 @@ import com.google.android.gms.wearable.internal.*;
 
 import org.microg.gms.profile.Build;
 import org.microg.gms.wearable.diag.WearDiagnostics;
+import org.microg.gms.wearable.WearableService;
 import org.microg.gms.wearable.channel.ChannelManager;
 import org.microg.gms.wearable.channel.ChannelStateMachine;
 import org.microg.gms.wearable.channel.ChannelStatusCodes;
@@ -209,6 +210,7 @@ public class WearableServiceImpl extends IWearableService.Stub {
                 + " migrating=" + config.migrating);
         postMain(callbacks, () -> {
             try {
+                WearableService.ensureInitialized(context, 15_000);
                 wearable.createConnection(config);
                 if (config.role == WearableImpl.ROLE_CLIENT
                         && (config.type == WearableImpl.TYPE_BLUETOOTH_RFCOMM || config.type == 5)

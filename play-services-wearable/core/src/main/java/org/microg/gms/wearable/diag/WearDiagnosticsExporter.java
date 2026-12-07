@@ -48,7 +48,7 @@ public final class WearDiagnosticsExporter {
             "com.heytap.health.international",
             "com.heytap.health",
     };
-    private static final long SERVICE_WARMUP_MS = 8000;
+    private static final long SERVICE_WARMUP_MS = 15_000;
 
     private WearDiagnosticsExporter() {}
 
@@ -130,6 +130,7 @@ public final class WearDiagnosticsExporter {
                 + "peer_first_connect handshake_inbound connect_inbound handshake_local_identity "
                 + "rfcomm_open_ok secure_sdp rfcomm_outbound_deferred_oobe "
                 + "rfcomm_outbound_defer_wait rfcomm_outbound_defer_cleared "
+                + "heytap_rfcomm_probe rfcomm_wear_uuid_not_advertised "
                 + "rfcomm_inbound_server_listen rfcomm_fast_close rfcomm_socket_eof "
                 + "peer_appkey_mapped\n");
         sb.append("pairing_playbook: play-services-wearable/core/PAIRING-OWNER-CAPTURE.md\n");

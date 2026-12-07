@@ -70,6 +70,8 @@ import org.microg.gms.wearable.bluetooth.BleManager;
 import org.microg.gms.wearable.bluetooth.WearableBtUuid;
 import org.microg.gms.wearable.bluetooth.BluetoothClient;
 import org.microg.gms.wearable.bluetooth.BluetoothServer;
+import org.microg.gms.wearable.bluetooth.WearHeytapRfcommProbe;
+import org.microg.gms.wearable.bluetooth.WearOpw3HeytapUuids;
 import org.microg.gms.wearable.bluetooth.WearOobeOutboundGate;
 import org.microg.gms.wearable.bluetooth.WearRfcommHandshakeBackoff;
 import org.microg.gms.wearable.bluetooth.WearRfcommReconnectPrefs;
@@ -522,10 +524,13 @@ public class WearableImpl {
             WearDiagnostics.info("rfcomm_watch_candidate reason=" + reason + " address=" + address
                     + " name=" + name + " uuid_cache_empty="
                     + WearableBtUuid.isUuidCacheEmpty(device.getUuids()));
-            if (WearableBtUuid.isUuidCacheEmpty(device.getUuids())) {
+            if (WearableBtUuid.isUuidCacheEmpty(device.getUuids())
+                    || (!WearableBtUuid.hasWearServiceUuid(device)
+                    && WearOpw3HeytapUuids.looksLikeOpw3(device))) {
                 try {
                     device.fetchUuidsWithSdp();
-                    WearDiagnostics.info("sdp_fetch_requested address=" + address);
+                    WearDiagnostics.info("sdp_fetch_requested address=" + address
+                            + " wear_uuid_advertised=" + WearableBtUuid.hasWearServiceUuid(device));
                 } catch (Exception e) {
                     WearDiagnostics.info("sdp_fetch_failed address=" + address + " err="
                             + e.getMessage());

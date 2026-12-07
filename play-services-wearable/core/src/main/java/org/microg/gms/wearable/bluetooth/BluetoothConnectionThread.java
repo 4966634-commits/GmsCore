@@ -218,6 +218,21 @@ public class BluetoothConnectionThread extends Thread implements Closeable {
             throw new IOException("skipped non-Wear-OS bond " + btDevice.getName());
         }
 
+        try {
+            btDevice.fetchUuidsWithSdp();
+        } catch (Exception e) {
+            WearDiagnostics.info("sdp_refresh_before_connect_failed address=" + config.address
+                    + " err=" + e.getMessage());
+        }
+        if (!WearableBtUuid.hasWearServiceUuid(btDevice)) {
+            WearDiagnostics.info("rfcomm_wear_uuid_not_advertised address=" + config.address
+                    + " name=" + btDevice.getName()
+                    + " hint=OPW3 may use HeyTap accessory UUIDs; probing");
+            WearHeytapRfcommProbe.runOnceIfNeeded(btDevice);
+        } else {
+            WearDiagnostics.info("rfcomm_wear_uuid_advertised address=" + config.address);
+        }
+
         Log.d(TAG, "Connecting to " + config.address);
 
         if (btAdapter.isDiscovering()) {
