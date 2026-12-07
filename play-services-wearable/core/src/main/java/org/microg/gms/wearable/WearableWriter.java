@@ -2,6 +2,7 @@ package org.microg.gms.wearable;
 
 import android.util.Log;
 
+import org.microg.gms.wearable.diag.WearRootMessageLog;
 import org.microg.gms.wearable.proto.Heartbeat;
 import org.microg.gms.wearable.proto.RootMessage;
 
@@ -118,6 +119,7 @@ public class WearableWriter {
                 }
 
                 try {
+                    WearRootMessageLog.logOutbound(nodeId, message);
                     connection.writeMessage(message);
                 } catch (IOException e) {
                     if (!closed.get()) {

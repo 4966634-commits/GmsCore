@@ -582,6 +582,15 @@ public class NodeDatabaseHelper extends SQLiteOpenHelper {
         return updated;
     }
 
+    /** Wipe data layer items (OOBE re-pair with stale seqIds on phone). */
+    public synchronized int clearAllDataItems() {
+        SQLiteDatabase db = getWritableDatabase();
+        int rows = db.delete("dataitems", null, null);
+        db.delete("assetrefs", null, null);
+        Log.d(TAG, "clearAllDataItems: removed " + rows + " dataitems");
+        return rows;
+    }
+
     public synchronized void deleteAllItemsBySourceNode(String sourceNodeId) {
         if (TextUtils.isEmpty(sourceNodeId)) return;
         SQLiteDatabase db = getWritableDatabase();

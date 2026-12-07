@@ -55,6 +55,8 @@ import org.microg.gms.wearable.proto.Request;
 import org.microg.gms.wearable.proto.RootMessage;
 import org.microg.gms.wearable.proto.SetAsset;
 import org.microg.gms.wearable.proto.SetDataItem;
+import org.microg.gms.wearable.diag.WearDiagnostics;
+import org.microg.gms.wearable.diag.WearRootMessageLog;
 import org.microg.gms.wearable.proto.SyncStart;
 import org.microg.gms.wearable.proto.SyncTableEntry;
 
@@ -164,13 +166,16 @@ public class MessageHandler extends ServerMessageListener {
             wearable.getClockworkNodePreferences().setPeerAndroidId(connect.peerAndroidId);
         }
 
-        if (config.role == ROLE_SERVER
-                && (config.type == TYPE_BLUETOOTH_RFCOMM || config.type == TYPE_BLE)) {
-            String storedPeerId = wearable.getClockworkNodePreferences().getPeerNodeId();
-            if (storedPeerId == null) {
-                Log.i(TAG, "onConnect: first pairing, storing peerNodeId=" + peerNodeId);
-                wearable.getClockworkNodePreferences().setPeerNodeId(peerNodeId);
-            } else if (!storedPeerId.equals(peerNodeId) && !config.migrating) {
+        String storedPeerId = wearable.getClockworkNodePreferences().getPeerNodeId();
+        if (storedPeerId == null) {
+            Log.i(TAG, "onConnect: first pairing, storing peerNodeId=" + peerNodeId);
+            wearable.prepareDataLayerForOobeFirstPair(peerNodeId);
+            WearDiagnostics.info("oobe_first_pair peer=" + peerNodeId + " role=" + config.role
+                    + " peer_ver=" + connect.peerVersion);
+            wearable.getClockworkNodePreferences().setPeerNodeId(peerNodeId);
+        } else if (!storedPeerId.equals(peerNodeId) && !config.migrating) {
+            if (config.role == ROLE_SERVER
+                    && (config.type == TYPE_BLUETOOTH_RFCOMM || config.type == TYPE_BLE)) {
                 Log.w(TAG, "onConnect: mismatched peerNodeId: stored=" + storedPeerId
                         + " incoming=" + peerNodeId + " - rejecting");
                 try {
@@ -178,7 +183,8 @@ public class MessageHandler extends ServerMessageListener {
                 } catch (IOException ignored) {}
                 return;
             }
-        } else if (config.role == ROLE_SERVER) {
+            WearDiagnostics.info("oobe_peer_changed old=" + storedPeerId + " new=" + peerNodeId);
+            wearable.prepareDataLayerForOobeFirstPair(peerNodeId);
             wearable.getClockworkNodePreferences().setPeerNodeId(peerNodeId);
         }
 
@@ -505,6 +511,7 @@ public class MessageHandler extends ServerMessageListener {
 
     public void handleMessage(WearableConnection connection, String sourceNodeId, RootMessage message) {
         Log.d(TAG, "handleMessage from " + sourceNodeId);
+        WearRootMessageLog.logInbound(sourceNodeId, message);
 
         if (message.heartbeat != null) {
             Log.d(TAG, "Received heartbeat from " + sourceNodeId);

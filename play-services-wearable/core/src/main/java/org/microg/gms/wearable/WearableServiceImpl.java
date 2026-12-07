@@ -436,6 +436,10 @@ public class WearableServiceImpl extends IWearableService.Stub {
     @Override
     public void sendMessageWithOptions(IWearableCallbacks callbacks, final String targetNodeId, final String path, final byte[] data, MessageOptions options) throws RemoteException {
         Log.d(TAG, "sendMessage: " + targetNodeId + " / " + path + ": " + (data == null ? null : Base64.encodeToString(data, Base64.NO_WRAP)));
+        if (path != null && (path.contains("setup") || path.contains("oobe") || path.contains("OOBE"))) {
+            WearDiagnostics.info("api_sendMessage caller=" + packageName + " node=" + targetNodeId
+                    + " path=" + path + " len=" + (data != null ? data.length : 0));
+        }
         this.wearable.networkHandler.post(new CallbackRunnable(callbacks) {
             @Override
             public void run(IWearableCallbacks callbacks) throws RemoteException {

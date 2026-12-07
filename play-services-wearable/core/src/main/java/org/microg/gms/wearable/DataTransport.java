@@ -6,6 +6,8 @@ import com.google.android.gms.wearable.Channel;
 import com.google.android.gms.wearable.ConnectionConfiguration;
 
 import org.microg.gms.wearable.channel.ChannelManager;
+import org.microg.gms.wearable.diag.WearDiagnostics;
+import org.microg.gms.wearable.diag.WearRootMessageLog;
 import org.microg.gms.wearable.proto.RootMessage;
 import org.microg.gms.wearable.proto.SyncStart;
 import org.microg.gms.wearable.proto.SyncTableEntry;
@@ -143,8 +145,12 @@ public class DataTransport {
                 .syncTable(table)
                 .build();
 
-        currentWriter.enqueue(new RootMessage.Builder().syncStart(syncStart).build());
+        RootMessage outbound = new RootMessage.Builder().syncStart(syncStart).build();
+        WearRootMessageLog.logOutbound(peerNodeId, outbound);
+        currentWriter.enqueue(outbound);
 
+        WearDiagnostics.info("sync_start_out peer=" + peerNodeId + " receivedSeqId="
+                + receivedSeqId + " entries=" + table.size() + " version=2");
         Log.d(TAG, "sendSyncStart enqueued: node=" + localNodeId + " peer=" + peerNodeId
                 + " receivedSeqId=" + receivedSeqId + " entries=" + table.size());
     }

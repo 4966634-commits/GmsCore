@@ -1,13 +1,18 @@
 package org.microg.gms.wearable;
 
+import android.accounts.Account;
+import android.accounts.AccountManager;
 import android.util.Log;
 
+import org.microg.gms.wearable.diag.WearDiagnostics;
+import org.microg.gms.wearable.proto.AccountMatchingEntry;
 import org.microg.gms.wearable.proto.AccountMatchingMessage;
 import org.microg.gms.wearable.proto.ControlMessage;
 import org.microg.gms.wearable.proto.RootMessage;
 
 import java.io.IOException;
-import java.util.Collections;
+import java.util.ArrayList;
+import java.util.List;
 
 public class AccountMatching {
     private static final String TAG = "AccountMatching";
@@ -45,6 +50,7 @@ public class AccountMatching {
         int type = msg.type != null ? msg.type : 0;
 
         Log.d(TAG, "[" + sourceNodeId + "] account matching type=" + type);
+        WearDiagnostics.info("account_matching peer=" + sourceNodeId + " type=" + type);
 
         switch (type) {
             case GET_ACCOUNTS:
@@ -70,13 +76,26 @@ public class AccountMatching {
 
     private void sendAccountsResponse(WearableConnection connection, String targetNodeId) {
         try {
+            List<AccountMatchingEntry> entries = new ArrayList<>();
+            AccountManager am = AccountManager.get(wearable.getContext());
+            if (am != null) {
+                for (Account account : am.getAccounts()) {
+                    if (account == null) continue;
+                    entries.add(new AccountMatchingEntry.Builder()
+                            .nameMaybe(account.name)
+                            .id(account.name)
+                            .build());
+                }
+            }
             AccountMatchingMessage reply = new AccountMatchingMessage.Builder()
                     .type(ACCOUNTS_RESPONSE)
-                    .entries(Collections.emptyList())
+                    .entries(entries)
                     .build();
 
             connection.writeMessage(buildControlMessage(targetNodeId, reply));
-            Log.d(TAG, "Sent ACCOUNTS_RESPONSE (empty) for " + targetNodeId);
+            WearDiagnostics.info("account_matching_response peer=" + targetNodeId
+                    + " entries=" + entries.size());
+            Log.d(TAG, "Sent ACCOUNTS_RESPONSE count=" + entries.size() + " for " + targetNodeId);
 
         } catch (IOException e) {
             Log.e(TAG, "Failed to send ACCOUNTS_RESPONSE for " + targetNodeId, e);

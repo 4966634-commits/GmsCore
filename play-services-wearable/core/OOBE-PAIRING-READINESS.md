@@ -30,6 +30,12 @@ Context: watch rejects RFCOMM from a phone that is **not** the Wear-paired hands
 3. **microG → Wear OS → Drop database** (or clear `com.google.android.gms` data) to drop stale `ConnectionConfiguration` / node IDs from the wrong watch pairing.
 4. Debug toggles for **first** OOBE attempt: **UKEY2 OFF**, **Skip peek OFF**, **Inbound listen OFF**.
 
+## Post-connect loop (OPW3 @ 97f6b744)
+
+If RFCOMM handshake completes but the watch closes ~300 ms after sync: check phone export for stale `receivedSeqId` (e.g. 344) — **Drop database** before re-pair. Target fixes in newer APK: **Connect peerVersion=2**, OOBE data-layer clear, `/setup/sync_marker/` publish, `wear_msg_in/out` logging, account matching entries.
+
+**OHealth `status=34` / `microG: ignore watch status 34`:** likely a **patched OHealth** expecting stock GMS OOBE handlers; coordinate with LOCAL (`local/health-bridge` / ReVanced). Phone GMS must still complete data layer + messages.
+
 ## Watch logcat (when adb available)
 
 ```bash

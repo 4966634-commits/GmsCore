@@ -1121,6 +1121,7 @@ public class WearableImpl {
         activeConnections.put(connect.id, connection);
 
         onPeerConnected(new NodeParcelable(connect.id, connect.name, 0, true));
+        publishOobeSetupMarkerIfNeeded(connect.id);
 
         DataTransport dt = peerTransports.get(connect.id);
 
@@ -1387,6 +1388,35 @@ public class WearableImpl {
             } catch (RemoteException e) {
                 Log.w(TAG, "Failed to deliver message received to " + intent, e);
             }
+        }
+    }
+
+    /**
+     * Clears stale phone data layer state before first Connect+SyncStart with a new watch node.
+     */
+    public void prepareDataLayerForOobeFirstPair(String peerNodeId) {
+        int rows = nodeDatabase.clearAllDataItems();
+        WearDiagnostics.info("oobe_data_layer_clear peer=" + peerNodeId + " rows=" + rows);
+    }
+
+    private void publishOobeSetupMarkerIfNeeded(String peerNodeId) {
+        if (peerNodeId == null || peerNodeId.isEmpty()) return;
+        try {
+            String localNodeId = getLocalNodeId();
+            String gmsSignature = "38918a453d07199354f8b19af05ec6562ced5788";
+            DataItemInternal marker = new DataItemInternal(localNodeId,
+                    "/setup/sync_marker/" + peerNodeId);
+            marker.data = new byte[0];
+            DataItemRecord markerRecord = putDataItem(
+                    "com.google.android.gms", gmsSignature, localNodeId, marker);
+            DataTransport dt = peerTransports.get(peerNodeId);
+            if (dt != null) {
+                dt.sendDataItem(markerRecord);
+            }
+            WearDiagnostics.info("oobe_setup_sync_marker peer=" + peerNodeId);
+        } catch (Exception e) {
+            WearDiagnostics.info("oobe_setup_sync_marker_failed peer=" + peerNodeId
+                    + " err=" + e.getMessage());
         }
     }
 
