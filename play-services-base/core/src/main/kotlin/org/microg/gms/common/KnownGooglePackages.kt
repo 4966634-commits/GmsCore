@@ -265,6 +265,17 @@ private val KNOWN_GOOGLE_PACKAGES = mapOf(
         setOf(ACCOUNT, AUTH, OWNER)
     ),
 
+    // OHealth 5.1.14 hardware (OnePlus Watch 3 + Huawei phone test, 2026-12)
+    Pair(
+        PackageAndCertHash("com.heytap.health.international", SHA256, "e5bc5bc1d66b9689059d4fb50da611935c294b9ab01d1519bc57332dc0f3402b"),
+        setOf(ACCOUNT, AUTH, OWNER)
+    ),
+
+    Pair(
+        PackageAndCertHash("com.heytap.health.international", SHA1, "114b6eca21dd7cacb60148032ebbefc04ff55769"),
+        setOf(ACCOUNT, AUTH, OWNER)
+    ),
+
     // Domestic China build of OHealth / HeyTap Health (verify cert on device if pairing fails)
     Pair(
         PackageAndCertHash("com.heytap.health", SHA256, "38bd2bbfa86127bd03c11195b507321358fe2ba116c54a16c713b91e39fa393e"),

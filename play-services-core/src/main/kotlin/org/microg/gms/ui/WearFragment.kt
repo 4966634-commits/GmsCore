@@ -58,6 +58,24 @@ class WearFragment : PreferenceFragmentCompat() {
         val debuggable =
             (requireContext().applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
         exportDiag?.isVisible = debuggable
+
+        val retryBonded =
+            preferenceScreen.findPreference<Preference>("pref_wear_retry_bonded_watch")
+        retryBonded?.isVisible = debuggable
+        retryBonded?.setOnPreferenceClickListener {
+            lifecycleScope.launch(Dispatchers.IO) {
+                WearDiagnosticsExporter.retryBondedWatchConnect(requireContext())
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(
+                        requireContext(),
+                        getString(R.string.pref_wear_retry_bonded_watch_toast),
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+            true
+        }
+
         exportDiag?.setOnPreferenceClickListener {
             lifecycleScope.launch(Dispatchers.IO) {
                 try {

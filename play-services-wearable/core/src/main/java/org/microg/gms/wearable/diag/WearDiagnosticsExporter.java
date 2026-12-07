@@ -49,6 +49,19 @@ public final class WearDiagnosticsExporter {
 
     private WearDiagnosticsExporter() {}
 
+    public static void retryBondedWatchConnect(Context context) {
+        Context app = context.getApplicationContext();
+        WearDiagnostics.ensureInitialized(app);
+        WearDiagnostics.info("retry_connect_bonded_watch_begin");
+        WearableImpl wearable = WearableService.ensureInitialized(app, SERVICE_WARMUP_MS);
+        if (wearable != null) {
+            wearable.provisionBondedWearWatches("ui_retry_bonded_watch");
+        } else {
+            WearableServiceInitStatus.setLastError("retry: no WearableImpl after warmup");
+        }
+        WearDiagnostics.info("retry_connect_bonded_watch_end wearable_active=" + (wearable != null));
+    }
+
     public static File export(Context context) throws IOException {
         Context app = context.getApplicationContext();
         WearDiagnostics.ensureInitialized(app);
@@ -67,6 +80,8 @@ public final class WearDiagnosticsExporter {
         sb.append("gms_package: ").append(app.getPackageName()).append('\n');
         sb.append("wearable_service_active: ").append(wearable != null).append('\n');
         sb.append('\n');
+
+        WearPermissionSnapshot.appendTo(sb, app);
 
         ClockworkNodePreferences prefs = new ClockworkNodePreferences(app);
         sb.append("local_node_id: ").append(prefs.getLocalNodeId()).append('\n');
@@ -168,9 +183,12 @@ public final class WearDiagnosticsExporter {
             sb.append("name=").append(device.getName())
                     .append(" address=").append(device.getAddress())
                     .append(" bond_state=").append(device.getBondState())
+                    .append(" uuid_cache_empty=")
+                    .append(WearableBtUuid.isUuidCacheEmpty(device.getUuids()))
                     .append(" wear_uuid_advertised=")
-                    .append(deviceHasWearUuid(device))
-                    .append(" likely_wear=").append(WearableBtUuid.isLikelyWearDevice(device))
+                    .append(WearableBtUuid.hasWearServiceUuid(device))
+                    .append(" wear_rfcomm_candidate=")
+                    .append(WearableBtUuid.shouldAttemptWearRfcomm(device))
                     .append('\n');
             ParcelUuid[] uuids = device.getUuids();
             if (uuids != null && uuids.length > 0) {
@@ -185,15 +203,6 @@ public final class WearDiagnosticsExporter {
         }
         sb.append("expected_wearable_bt_uuid: ").append(WEAR_BT_UUID).append('\n');
         sb.append('\n');
-    }
-
-    private static boolean deviceHasWearUuid(BluetoothDevice device) {
-        ParcelUuid[] uuids = device.getUuids();
-        if (uuids == null) return false;
-        for (ParcelUuid uuid : uuids) {
-            if (WearableBtUuid.PARCEL.equals(uuid)) return true;
-        }
-        return false;
     }
 
     private static void appendCompanionPackages(StringBuilder sb, Context app) {

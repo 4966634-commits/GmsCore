@@ -3,6 +3,7 @@ package org.microg.gms.wearable.bluetooth;
 import android.Manifest;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
+import android.os.ParcelUuid;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -31,6 +32,7 @@ public class BluetoothClient implements Closeable {
     private final BroadcastReceiver btStateReceiver;
     private final BroadcastReceiver aclConnReceiver;
     private final BroadcastReceiver bondStateReceiver;
+    private final BroadcastReceiver uuidReceiver;
 
     private final ConcurrentHashMap<String, ConnectionConfiguration> configurations = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, BluetoothConnectionThread> connections = new ConcurrentHashMap<>();
@@ -87,6 +89,18 @@ public class BluetoothClient implements Closeable {
             }
         };
 
+        this.uuidReceiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                if (!BluetoothDevice.ACTION_UUID.equals(intent.getAction())) {
+                    return;
+                }
+                BluetoothDevice device = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
+                if (device == null) return;
+                onDeviceUuidsUpdated(device);
+            }
+        };
+
         this.bleDiscoverer = new BleDeviceDiscoverer(context, btAdapter);
         this.executor = Executors.newScheduledThreadPool(2);
 
@@ -96,18 +110,43 @@ public class BluetoothClient implements Closeable {
                 new IntentFilter(BluetoothDevice.ACTION_ACL_CONNECTED));
         context.registerReceiver(bondStateReceiver,
                 new IntentFilter(BluetoothDevice.ACTION_BOND_STATE_CHANGED));
+        context.registerReceiver(uuidReceiver, new IntentFilter(BluetoothDevice.ACTION_UUID));
     }
 
     @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
     private void onDeviceBonded(BluetoothDevice device) {
         String address = device.getAddress();
-        if (!WearableBtUuid.isLikelyWearDevice(device)) {
+        if (!WearableBtUuid.shouldAttemptWearRfcomm(device)) {
+            if (WearableBtUuid.isUuidCacheEmpty(device.getUuids())) {
+                try {
+                    device.fetchUuidsWithSdp();
+                    WearDiagnostics.info("sdp_fetch_on_bond address=" + address);
+                } catch (Exception e) {
+                    WearDiagnostics.info("sdp_fetch_on_bond_failed address=" + address);
+                }
+            }
             return;
         }
         WearDiagnostics.info("rfcomm_bonded_watch address=" + address);
         wearableImpl.ensureOutboundSecureRfcomm(address,
                 wearableImpl.getLastWearCompanionPackage(), "bt_bonded");
         onAclConnected(device);
+    }
+
+    @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
+    private void onDeviceUuidsUpdated(BluetoothDevice device) {
+        String address = device.getAddress();
+        ParcelUuid[] uuids = device.getUuids();
+        StringBuilder sb = new StringBuilder("sdp_uuid_update address=").append(address);
+        sb.append(" has_wear_uuid=").append(WearableBtUuid.hasWearServiceUuid(device));
+        if (uuids != null) {
+            sb.append(" count=").append(uuids.length);
+        }
+        WearDiagnostics.info(sb.toString());
+        if (WearableBtUuid.shouldAttemptWearRfcomm(device)) {
+            wearableImpl.ensureOutboundSecureRfcomm(address,
+                    wearableImpl.getLastWearCompanionPackage(), "sdp_uuid");
+        }
     }
 
     public void addConfig(ConnectionConfiguration config) {
@@ -319,6 +358,12 @@ public class BluetoothClient implements Closeable {
             context.unregisterReceiver(bondStateReceiver);
         } catch (Exception e) {
             Log.w(TAG, "Error unregistering bondStateReceiver", e);
+        }
+
+        try {
+            context.unregisterReceiver(uuidReceiver);
+        } catch (Exception e) {
+            Log.w(TAG, "Error unregistering uuidReceiver", e);
         }
 
         Log.d(TAG, "BluetoothClient closed");

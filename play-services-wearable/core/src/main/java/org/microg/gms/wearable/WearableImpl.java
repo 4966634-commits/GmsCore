@@ -26,9 +26,11 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.ServiceConnection;
+import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
@@ -40,6 +42,7 @@ import android.util.Log;
 
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresPermission;
+import androidx.core.content.ContextCompat;
 
 import com.google.android.gms.common.data.DataHolder;
 import com.google.android.gms.wearable.Asset;
@@ -225,6 +228,8 @@ public class WearableImpl {
                 WearableMediaBridge.attach(WearableImpl.this);
             });
         }
+
+        networkHandler.post(() -> provisionBondedWearWatches("impl_ctor"));
     }
 
     public WearableWifiService getWearWifiService() {
@@ -415,14 +420,53 @@ public class WearableImpl {
 
     @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
     public void ensureOutboundSecureRfcommToBondedWatches(String reason) {
+        provisionBondedWearWatches(reason);
+    }
+
+  /**
+     * Ensures ROLE_CLIENT RFCOMM configs exist and connects to bonded Wear-like devices, including
+     * when SDP UUID cache is empty (common on Huawei/EMUI after bond).
+     */
+    public void provisionBondedWearWatches(String reason) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                && ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT)
+                != PackageManager.PERMISSION_GRANTED) {
+            WearDiagnostics.info("rfcomm_skip no_bluetooth_connect reason=" + reason);
+            return;
+        }
         BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
-        if (adapter == null) return;
+        if (adapter == null) {
+            WearDiagnostics.info("rfcomm_skip no_bt_adapter reason=" + reason);
+            return;
+        }
+        if (!adapter.isEnabled()) {
+            WearDiagnostics.info("rfcomm_skip bt_disabled reason=" + reason);
+            return;
+        }
         Set<BluetoothDevice> bonded = adapter.getBondedDevices();
-        if (bonded == null) return;
+        if (bonded == null || bonded.isEmpty()) {
+            WearDiagnostics.info("rfcomm_skip no_bonded_devices reason=" + reason);
+            return;
+        }
         for (BluetoothDevice device : bonded) {
-            if (WearableBtUuid.isLikelyWearDevice(device)) {
-                ensureOutboundSecureRfcomm(device.getAddress(), lastWearCompanionPackage, reason);
+            if (!WearableBtUuid.shouldAttemptWearRfcomm(device)) {
+                continue;
             }
+            String address = device.getAddress();
+            String name = device.getName();
+            WearDiagnostics.info("rfcomm_watch_candidate reason=" + reason + " address=" + address
+                    + " name=" + name + " uuid_cache_empty="
+                    + WearableBtUuid.isUuidCacheEmpty(device.getUuids()));
+            if (WearableBtUuid.isUuidCacheEmpty(device.getUuids())) {
+                try {
+                    device.fetchUuidsWithSdp();
+                    WearDiagnostics.info("sdp_fetch_requested address=" + address);
+                } catch (Exception e) {
+                    WearDiagnostics.info("sdp_fetch_failed address=" + address + " err="
+                            + e.getMessage());
+                }
+            }
+            ensureOutboundSecureRfcomm(address, lastWearCompanionPackage, reason);
         }
     }
 
