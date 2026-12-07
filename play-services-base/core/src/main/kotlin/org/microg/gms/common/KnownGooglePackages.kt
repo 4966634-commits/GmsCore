@@ -247,6 +247,24 @@ private val KNOWN_GOOGLE_PACKAGES = mapOf(
         setOf(ACCOUNT, AUTH, OWNER)
     ),
 
+    // Pixel Watch companion
+    Pair(
+        PackageAndCertHash("com.google.android.apps.wear.companion", SHA256, "48ed0058d1b6638e39a6e4c2df1c4d5fdf593f696bf31b09a88f93141eaf600f"),
+        setOf(ACCOUNT, AUTH, OWNER)
+    ),
+
+    // OnePlus / OPPO OHealth (OnePlus Watch 2/3, OPPO Wear OS)
+    Pair(
+        PackageAndCertHash("com.heytap.health.international", SHA256, "38bd2bbfa86127bd03c11195b507321358fe2ba116c54a16c713b91e39fa393e"),
+        setOf(ACCOUNT, AUTH, OWNER)
+    ),
+
+    // Domestic China build of OHealth / HeyTap Health (verify cert on device if pairing fails)
+    Pair(
+        PackageAndCertHash("com.heytap.health", SHA256, "38bd2bbfa86127bd03c11195b507321358fe2ba116c54a16c713b91e39fa393e"),
+        setOf(ACCOUNT, AUTH, OWNER)
+    ),
+
 )
 
 fun isGooglePackage(pkg: PackageAndCertHash): Boolean {

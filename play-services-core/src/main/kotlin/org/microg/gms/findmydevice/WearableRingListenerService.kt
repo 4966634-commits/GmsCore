@@ -14,7 +14,7 @@ private const val PATH_CANCEL_RING = "com.google.android.gms.mdm.ACTION_CANCEL_R
 class WearableRingListenerService : WearableListenerService() {
     override fun onMessageReceived(messageEvent: MessageEvent) {
         when (messageEvent.path) {
-            PATH_RING -> AlarmRingService.startRing(this, messageEvent.sourceNodeId)
+            PATH_RING -> AlarmRingService.startRing(this)
             PATH_CANCEL_RING -> AlarmRingService.stopRing(this)
         }
     }
