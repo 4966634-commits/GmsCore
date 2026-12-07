@@ -333,6 +333,12 @@ public class WearableServiceImpl extends IWearableService.Stub {
                     existing = wearable.getConfigurationByAddressAndRole(
                             config.address, config.role);
                 }
+                if (existing == null) {
+                    existing = wearable.getConfigurationByAddress(config.address);
+                }
+                if (existing == null && config.peerNodeId != null) {
+                    existing = wearable.getConfigurationByPeerNodeId(config.peerNodeId);
+                }
 
                 if (existing == null) {
                     Log.w(TAG, "updateConfig: no existing config for address " + config.address
@@ -358,6 +364,19 @@ public class WearableServiceImpl extends IWearableService.Stub {
                 }
 
                 boolean syncNowEnabled = !existing.dataItemSyncEnabled && toUpdate.dataItemSyncEnabled;
+
+                if (toUpdate.name == null || !toUpdate.name.equals(existing.name)) {
+                    toUpdate = new ConnectionConfiguration(
+                            existing.name, toUpdate.address, toUpdate.type, existing.role,
+                            toUpdate.enabled, toUpdate.connected, toUpdate.peerNodeId,
+                            toUpdate.btlePriority, toUpdate.nodeId, toUpdate.packageName,
+                            toUpdate.connectionRetryStrategy, toUpdate.allowedConfigPackages,
+                            toUpdate.migrating, toUpdate.dataItemSyncEnabled,
+                            toUpdate.connectionRestrictions,
+                            toUpdate.removeConnectionWhenBondRemovedByUser,
+                            toUpdate.connectionDelayFilters,
+                            toUpdate.maxSupportedRemoteAndroidSdkVersion, toUpdate.runtimeType);
+                }
 
                 wearable.updateConfiguration(toUpdate);
 
@@ -1693,6 +1712,14 @@ public class WearableServiceImpl extends IWearableService.Stub {
                         String dispName = (cc != null && cc.name != null) ? cc.name : nodeId;
                         nodes.add(wearable.nodeParcelableForCapability(nodeId, dispName));
                     }
+                }
+
+                if (nodes.isEmpty()
+                        && WearableImpl.HEYTAP_WATCH_CAPABILITY.equals(capability)
+                        && WearableImpl.isHeytapCompanionPackageName(packageName)) {
+                    WearDiagnostics.info("api_getConnectedCapability_empty_heytap caller=" + packageName
+                            + " filter=" + nodeFilter + " reachable=" + reachable.size()
+                            + " (OHealth needs non-empty watch capability post connect)");
                 }
 
                 CapabilityInfoParcelable capabilityInfo = new CapabilityInfoParcelable(capability, nodes);

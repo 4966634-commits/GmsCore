@@ -445,6 +445,19 @@ public class WearableImpl {
                     nodes.add(peerId);
                 }
             }
+            for (ConnectionConfiguration c : getConfigurations()) {
+                if (c == null || TextUtils.isEmpty(c.peerNodeId)) continue;
+                if (!isHeytapCompanionPackage(c.packageName)
+                        && !isHeytapCompanionPackage(companionPackage)) {
+                    continue;
+                }
+                if (c.type != TYPE_BLUETOOTH_RFCOMM && c.type != 5) continue;
+                boolean live = activeConnections.containsKey(c.peerNodeId)
+                        || pendingDisconnects.containsKey(c.peerNodeId);
+                if (c.connected || live) {
+                    nodes.add(c.peerNodeId);
+                }
+            }
             if (!nodes.isEmpty()) {
                 int layerCount = fromDataLayer != null ? fromDataLayer.size() : 0;
                 WearDiagnostics.info("heytap_capability_nodes data_layer=" + layerCount
@@ -459,6 +472,10 @@ public class WearableImpl {
     }
 
     private static boolean isHeytapCompanionPackage(String packageName) {
+        return isHeytapCompanionPackageName(packageName);
+    }
+
+    public static boolean isHeytapCompanionPackageName(String packageName) {
         return "com.heytap.health.international".equals(packageName)
                 || "com.heytap.health".equals(packageName);
     }
@@ -1324,9 +1341,19 @@ public class WearableImpl {
                 return n;
             }
         }
-        boolean nearby = activeConnections.containsKey(nodeId);
+        boolean nearby = isPeerNearbyForCompanion(nodeId);
         String name = displayName != null ? displayName : nodeId;
         return new NodeParcelable(nodeId, name, 0, nearby);
+    }
+
+    /** OHealth / wear_companion expect {@code isNearby} or persisted {@code connected} post RFCOMM. */
+    private boolean isPeerNearbyForCompanion(String nodeId) {
+        if (nodeId == null) return false;
+        if (activeConnections.containsKey(nodeId)) return true;
+        if (pendingDisconnects.containsKey(nodeId)) return true;
+        ConnectionConfiguration cc = getConfigurationByPeerNodeId(nodeId);
+        if (cc == null) cc = getConfigurationByNodeId(nodeId);
+        return cc != null && cc.connected;
     }
 
     public List<NodeParcelable> getConnectedNodesParcelableList() {
@@ -1347,6 +1374,22 @@ public class WearableImpl {
                 ConnectionConfiguration cfg = getConfigurationByPeerNodeId(peerId);
                 String name = (cfg != null && cfg.name != null) ? cfg.name : peerId;
                 nodes.add(new NodeParcelable(peerId, name, 0, true));
+            }
+        }
+
+        for (ConnectionConfiguration cfg : getConfigurations()) {
+            if (cfg == null || TextUtils.isEmpty(cfg.peerNodeId) || !cfg.connected) continue;
+            boolean seen = false;
+            for (NodeParcelable n : nodes) {
+                if (cfg.peerNodeId.equals(n.getId())) {
+                    seen = true;
+                    break;
+                }
+            }
+            if (!seen) {
+                String name = cfg.name != null ? cfg.name : cfg.peerNodeId;
+                nodes.add(new NodeParcelable(cfg.peerNodeId, name, 0,
+                        isPeerNearbyForCompanion(cfg.peerNodeId)));
             }
         }
 
