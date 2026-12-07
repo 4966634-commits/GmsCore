@@ -124,6 +124,10 @@ public final class WearDiagnosticsExporter {
                 + "WearableService:V *:S\n");
         sb.append("phone_logcat: adb logcat -v time WearDiag:I WearConnectHandshake:D Ukey2:I *:S\n");
         sb.append("oobe_debug_defaults: ukey2=OFF skip_peek=OFF inbound_listen=OFF\n");
+        sb.append("export_grep_oobe: oobe_heytap_watch_status oobe_setup_sync_marker "
+                + "oobe_oem_setup_info_in ohealth_data_in ohealth_msg_in ohealth_api_acceptTerms "
+                + "peer_appkey_mapped\n");
+        sb.append("pairing_playbook: play-services-wearable/core/PAIRING-OWNER-CAPTURE.md\n");
         sb.append('\n');
 
         WearPermissionSnapshot.appendTo(sb, app);
