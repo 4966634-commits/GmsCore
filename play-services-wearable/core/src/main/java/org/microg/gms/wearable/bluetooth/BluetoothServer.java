@@ -286,7 +286,7 @@ public class BluetoothServer implements Closeable {
                                             : null),
                             WearableConnection.NOOP);
 
-                    if (!connection.handshake()) {
+                    if (!connection.handshake(context)) {
                         Log.w(TAG, "Handshake failed for "
                                 + clientSocket.getRemoteDevice().getAddress());
                         return;

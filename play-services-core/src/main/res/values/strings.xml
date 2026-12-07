@@ -521,6 +521,8 @@ Please set up a password, PIN, or pattern lock screen."</string>
     <string name="pref_wear_export_diagnostics_summary">Write connected nodes, capabilities, peer cert digests and recent WearDiag log lines to a shareable text file (debug builds).</string>
     <string name="pref_wear_export_diagnostics_chooser">Share Wear diagnostics</string>
     <string name="pref_wear_export_diagnostics_failed">Export failed: <xliff:g example="reason">%1$s</xliff:g></string>
+    <string name="pref_wear_ukey2_before_connect_title">UKEY2 before Connect (debug)</string>
+    <string name="pref_wear_ukey2_before_connect_summary">Experimental: send UKEY2 selector/init on RFCOMM before the Wear Connect protobuf (default off). Test both paths from one APK.</string>
     <string name="pref_wear_retry_bonded_watch_title">Retry connect to bonded watch</string>
     <string name="pref_wear_retry_bonded_watch_summary">Start WearableService, fetch Bluetooth SDP UUIDs if needed, and open outbound RFCOMM to a bonded Wear OS watch (debug).</string>
     <string name="pref_wear_retry_bonded_watch_toast">Bonded-watch connect retry running — check WearDiag log or export diagnostics.</string>

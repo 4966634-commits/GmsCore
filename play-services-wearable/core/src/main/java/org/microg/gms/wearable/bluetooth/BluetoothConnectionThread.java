@@ -242,7 +242,7 @@ public class BluetoothConnectionThread extends Thread implements Closeable {
 
         wearableConnection = btConn;
 
-        if (!btConn.handshake()) {
+        if (!btConn.handshake(context)) {
             WearRfcommHandshakeBackoff.recordHandshakeFailure(config.address);
             throw new IOException("Bluetooth handshake failed");
         }

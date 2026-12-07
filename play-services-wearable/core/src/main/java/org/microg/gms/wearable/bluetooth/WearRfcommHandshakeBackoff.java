@@ -47,4 +47,11 @@ public final class WearRfcommHandshakeBackoff {
         failureCounts.remove(address);
         backoffUntilMs.remove(address);
     }
+
+    /** Clears all handshake backoff state (debug Retry connect). */
+    public static void clearAll() {
+        failureCounts.clear();
+        backoffUntilMs.clear();
+        WearDiagnostics.info("handshake_backoff_cleared all");
+    }
 }

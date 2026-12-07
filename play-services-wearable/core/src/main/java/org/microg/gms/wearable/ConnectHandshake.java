@@ -1,6 +1,5 @@
 package org.microg.gms.wearable;
 
-import android.content.OperationApplicationException;
 import android.text.TextUtils;
 import android.util.Log;
 
@@ -57,11 +56,13 @@ public class ConnectHandshake {
         }
 
         WearHandshakeDiagnostics.stage(address, "read_peer_connect", null);
+        long readStart = System.currentTimeMillis();
         try {
             return readAndValidatePeerConnect(connection, local);
         } catch (IOException e) {
+            long elapsed = System.currentTimeMillis() - readStart;
             WearHandshakeDiagnostics.stage(address, "failed",
-                    "during_read_peer_connect err=" + e.getMessage());
+                    "during_read_peer_connect elapsed_ms=" + elapsed + " err=" + e.getMessage());
             throw e;
         }
     }

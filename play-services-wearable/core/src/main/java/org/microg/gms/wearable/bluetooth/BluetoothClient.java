@@ -137,10 +137,16 @@ public class BluetoothClient implements Closeable {
     private void onDeviceUuidsUpdated(BluetoothDevice device) {
         String address = device.getAddress();
         ParcelUuid[] uuids = device.getUuids();
-        StringBuilder sb = new StringBuilder("sdp_uuid_update address=").append(address);
+        StringBuilder sb = new StringBuilder("sdp_fetch_result address=").append(address);
         sb.append(" has_wear_uuid=").append(WearableBtUuid.hasWearServiceUuid(device));
-        if (uuids != null) {
-            sb.append(" count=").append(uuids.length);
+        sb.append(" uuid_cache_empty=").append(WearableBtUuid.isUuidCacheEmpty(uuids));
+        if (uuids != null && uuids.length > 0) {
+            sb.append(" uuids=");
+            for (ParcelUuid uuid : uuids) {
+                sb.append(uuid != null ? uuid.getUuid() : "null").append(';');
+            }
+        } else {
+            sb.append(" uuids=(none)");
         }
         WearDiagnostics.info(sb.toString());
         if (WearableBtUuid.shouldAttemptWearRfcomm(device)) {

@@ -52,6 +52,7 @@ public final class WearDiagnosticsExporter {
     public static void retryBondedWatchConnect(Context context) {
         Context app = context.getApplicationContext();
         WearDiagnostics.ensureInitialized(app);
+        org.microg.gms.wearable.bluetooth.WearRfcommHandshakeBackoff.clearAll();
         WearDiagnostics.info("retry_connect_bonded_watch_begin");
         WearableImpl wearable = WearableService.ensureInitialized(app, SERVICE_WARMUP_MS);
         if (wearable != null) {
@@ -78,7 +79,18 @@ public final class WearDiagnosticsExporter {
         sb.append("microG Wear OS diagnostics\n");
         sb.append("generated: ").append(stamp).append('\n');
         sb.append("gms_package: ").append(app.getPackageName()).append('\n');
-        sb.append("wearable_service_active: ").append(wearable != null).append('\n');
+        WearableServiceInitStatus.ensureInitialized(app);
+        WearableServiceInitStatus.WearableImplActive serviceState =
+                WearableServiceInitStatus.queryActiveWearable(app);
+        sb.append("wearable_service_live_in_process: ").append(serviceState.live).append('\n');
+        sb.append("wearable_service_persisted: ").append(serviceState.persistedStatus)
+                .append(" success_at_ms=").append(serviceState.initSuccessAtMs).append('\n');
+        sb.append("wearable_service_active: ")
+                .append(WearableServiceInitStatus.isServiceInitializedForExport(app))
+                .append('\n');
+        sb.append("wear_debug_ukey2_before_connect: ")
+                .append(org.microg.gms.wearable.WearDebugPreferences.isUkey2BeforeConnect(app))
+                .append('\n');
         sb.append('\n');
 
         WearPermissionSnapshot.appendTo(sb, app);

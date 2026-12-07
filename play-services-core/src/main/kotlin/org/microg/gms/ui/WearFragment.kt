@@ -23,7 +23,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.microg.gms.wearable.ConfigurationDatabaseHelper
+import org.microg.gms.wearable.WearDebugPreferences
 import org.microg.gms.wearable.diag.WearDiagnosticsExporter
+import androidx.preference.SwitchPreferenceCompat
 
 class WearFragment : PreferenceFragmentCompat() {
 
@@ -58,6 +60,18 @@ class WearFragment : PreferenceFragmentCompat() {
         val debuggable =
             (requireContext().applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
         exportDiag?.isVisible = debuggable
+
+        val ukey2Switch =
+            preferenceScreen.findPreference<SwitchPreferenceCompat>("pref_wear_ukey2_before_connect")
+        ukey2Switch?.isVisible = debuggable
+        ukey2Switch?.isChecked = WearDebugPreferences.isUkey2BeforeConnect(requireContext())
+        ukey2Switch?.setOnPreferenceChangeListener { _, newValue ->
+            WearDebugPreferences.setUkey2BeforeConnect(
+                requireContext(),
+                newValue as Boolean
+            )
+            true
+        }
 
         val retryBonded =
             preferenceScreen.findPreference<Preference>("pref_wear_retry_bonded_watch")

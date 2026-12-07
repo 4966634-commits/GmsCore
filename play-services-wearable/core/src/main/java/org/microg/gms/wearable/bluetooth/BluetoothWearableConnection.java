@@ -6,6 +6,7 @@
 package org.microg.gms.wearable.bluetooth;
 
 import android.bluetooth.BluetoothSocket;
+import android.content.Context;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.util.Log;
@@ -31,6 +32,7 @@ public class BluetoothWearableConnection extends WearableConnection {
     private static final long WRITE_STUCK_TIMEOUT_MS = 15000;
     private final int MAX_PIECE_SIZE = DEFAULT_MAX_PIECE_SIZE + 4096;
     private final BluetoothSocket socket;
+    private final PushbackInputStream pushback;
     private final DataInputStream is;
     private final DataOutputStream os;
     private final Listener listener;
@@ -57,9 +59,7 @@ public class BluetoothWearableConnection extends WearableConnection {
         super(listener);
         this.socket = socket;
         this.rfcommOpenMethod = rfcommOpenMethod != null ? rfcommOpenMethod : "unknown";
-        String address = socket.getRemoteDevice().getAddress();
-        PushbackInputStream pushback = WearHandshakeDiagnostics.probePeerPreamble(socket, address,
-                this.rfcommOpenMethod);
+        this.pushback = new PushbackInputStream(socket.getInputStream(), 128);
         this.is = new DataInputStream(pushback);
         this.os = new DataOutputStream(socket.getOutputStream());
         this.localIdentity = localIdentity;
@@ -87,7 +87,22 @@ public class BluetoothWearableConnection extends WearableConnection {
     }
 
     public boolean handshake() {
+        return handshake(null);
+    }
+
+    public boolean handshake(Context context) {
         Log.d(TAG, "Starting handshake, local node ID: " + localNodeId);
+        String address = socket.getRemoteDevice().getAddress();
+        try {
+            WearHandshakeDiagnostics.quickPeekPushback(pushback, address, rfcommOpenMethod);
+            if (context != null) {
+                WearUkey2BeforeConnect.runIfEnabled(context, address, is, os);
+            }
+        } catch (IOException e) {
+            WearHandshakeDiagnostics.stage(address, "failed",
+                    "prep err=" + e.getMessage() + " rfcomm=" + rfcommOpenMethod);
+            return false;
+        }
 
         final AtomicBoolean timedOut = new AtomicBoolean(false);
 
@@ -170,7 +185,7 @@ public class BluetoothWearableConnection extends WearableConnection {
 
         try {
             // Perform handshake first
-            if (!handshake()) {
+            if (!handshake(null)) {
                 Log.e(TAG, "Handshake failed, closing connection");
                 try {
                     close();

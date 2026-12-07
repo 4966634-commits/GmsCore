@@ -48,7 +48,7 @@ public final class WearPermissionSnapshot {
         boolean ignoringBattery = pm != null && pm.isIgnoringBatteryOptimizations(app.getPackageName());
         sb.append("battery_optimization_ignored: ").append(ignoringBattery).append('\n');
         sb.append("wear_service_init_status: ")
-                .append(WearableServiceInitStatus.describe())
+                .append(WearableServiceInitStatus.describeForExport(app))
                 .append('\n');
         String initErr = WearableServiceInitStatus.getLastError();
         if (!TextUtils.isEmpty(initErr)) {

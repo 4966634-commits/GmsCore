@@ -5,17 +5,16 @@
 
 package org.microg.gms.wearable.diag;
 
-import android.bluetooth.BluetoothSocket;
-
+import java.io.DataInputStream;
+import java.io.EOFException;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.PushbackInputStream;
 import java.util.Locale;
 
-/** Logs RFCOMM post-connect preamble bytes and handshake stages for hardware sessions. */
+/** Logs RFCOMM handshake stages for Wear hardware sessions. */
 public final class WearHandshakeDiagnostics {
-    private static final int PREAMBLE_TIMEOUT_MS = 2000;
-    private static final int MAX_PREAMBLE_BYTES = 64;
+    private static final int QUICK_PEEK_MS = 100;
+    private static final int MAX_PREAMBLE_BYTES = 32;
 
     private WearHandshakeDiagnostics() {}
 
@@ -30,16 +29,13 @@ public final class WearHandshakeDiagnostics {
     }
 
     /**
-     * Peek whether the peer sent bytes before our Connect message (2s timeout).
-     * Returns a pushback stream that must replace the socket input if non-null.
+     * Non-blocking peek (≤100 ms); any bytes read are pushed back so Connect can be sent immediately.
      */
-    public static PushbackInputStream probePeerPreamble(BluetoothSocket socket, String address,
+    public static void quickPeekPushback(PushbackInputStream pushback, String address,
             String rfcommMethod) throws IOException {
-        InputStream raw = socket.getInputStream();
-        PushbackInputStream pushback = new PushbackInputStream(raw, MAX_PREAMBLE_BYTES + 8);
-        byte[] buf = new byte[MAX_PREAMBLE_BYTES];
+        long deadline = System.currentTimeMillis() + QUICK_PEEK_MS;
         int total = 0;
-        long deadline = System.currentTimeMillis() + PREAMBLE_TIMEOUT_MS;
+        byte[] buf = new byte[MAX_PREAMBLE_BYTES];
         while (total < MAX_PREAMBLE_BYTES && System.currentTimeMillis() < deadline) {
             int avail = pushback.available();
             if (avail > 0) {
@@ -48,42 +44,23 @@ public final class WearHandshakeDiagnostics {
                 total += read;
             } else {
                 try {
-                    Thread.sleep(50);
+                    Thread.sleep(10);
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                     break;
                 }
             }
         }
-        if (total == 0) {
-            WearDiagnostics.info("handshake_preamble address=" + address + " rfcomm=" + rfcommMethod
-                    + " peer_sent=0 (phone writes Connect first)");
-            return pushback;
-        }
         for (int i = total - 1; i >= 0; i--) {
             pushback.unread(buf[i] & 0xff);
         }
-        String hint = classifyPreamble(buf, total);
+        if (total == 0) {
+            WearDiagnostics.info("handshake_preamble address=" + address + " rfcomm=" + rfcommMethod
+                    + " peer_sent=0 (immediate_connect)");
+            return;
+        }
         WearDiagnostics.info("handshake_preamble address=" + address + " rfcomm=" + rfcommMethod
-                + " peer_sent=" + total + " hex=" + bytesToHex(buf, total) + " hint=" + hint);
-        return pushback;
-    }
-
-    private static String classifyPreamble(byte[] buf, int len) {
-        if (len >= 4) {
-            int framed = ((buf[0] & 0xff) << 24) | ((buf[1] & 0xff) << 16) | ((buf[2] & 0xff) << 8)
-                    | (buf[3] & 0xff);
-            if (framed > 0 && framed < 65536) {
-                return "length_prefixed_len=" + framed;
-            }
-        }
-        if (len == 1 && buf[0] == 8) {
-            return "maybe_ukey2_selector_byte_8";
-        }
-        if (len >= 6 && buf[0] == 'C' && buf[1] == 'L') {
-            return "maybe_a2a_ascii";
-        }
-        return "unknown";
+                + " peer_sent=" + total + " hex=" + bytesToHex(buf, total));
     }
 
     public static void stage(String address, String stage, String detail) {
@@ -92,5 +69,11 @@ public final class WearHandshakeDiagnostics {
             line += " " + detail;
         }
         WearDiagnostics.info(line);
+    }
+
+    public static IOException wrapReadFailure(String address, long startMs, EOFException e) {
+        long elapsed = System.currentTimeMillis() - startMs;
+        WearDiagnostics.info("handshake_read_eof address=" + address + " elapsed_ms=" + elapsed);
+        return new IOException("EOF waiting for peer Connect (" + elapsed + "ms)", e);
     }
 }

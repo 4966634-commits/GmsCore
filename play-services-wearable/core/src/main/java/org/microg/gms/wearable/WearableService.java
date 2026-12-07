@@ -181,6 +181,7 @@ public class WearableService extends BaseService {
     @Override
     public void onCreate() {
         super.onCreate();
+        WearableServiceInitStatus.ensureInitialized(this);
         WearableServiceInitStatus.onServiceCreateBegin();
         WearDiagnostics.ensureInitialized(this);
         createNotificationChannel();
