@@ -5,7 +5,6 @@
 
 package org.microg.gms.wearable.bluetooth;
 
-import android.bluetooth.BluetoothClass;
 import android.bluetooth.BluetoothDevice;
 import android.os.ParcelUuid;
 
@@ -51,22 +50,22 @@ public final class WearableBtUuid {
         return false;
     }
 
-    public static boolean looksLikeWearByNameOrClass(BluetoothDevice device) {
+    /** Bonds that are watches but not Wear OS (HarmonyOS / LiteOS) — skip outbound RFCOMM. */
+    public static boolean isExcludedNonWearOsBond(BluetoothDevice device) {
         if (device == null) return false;
         String name = device.getName();
-        if (name != null) {
-            String lower = name.toLowerCase(Locale.ROOT);
-            for (String marker : WEAR_NAME_MARKERS) {
-                if (lower.contains(marker)) return true;
-            }
-        }
-        try {
-            BluetoothClass btClass = device.getBluetoothClass();
-            if (btClass != null
-                    && btClass.getMajorDeviceClass() == BluetoothClass.Device.Major.WEARABLE) {
-                return true;
-            }
-        } catch (Exception ignored) {
+        if (name == null) return false;
+        String lower = name.toLowerCase(Locale.ROOT);
+        return lower.contains("huawei watch");
+    }
+
+    public static boolean looksLikeWearOsByName(BluetoothDevice device) {
+        if (device == null) return false;
+        String name = device.getName();
+        if (name == null) return false;
+        String lower = name.toLowerCase(Locale.ROOT);
+        for (String marker : WEAR_NAME_MARKERS) {
+            if (lower.contains(marker)) return true;
         }
         return false;
     }
@@ -75,9 +74,9 @@ public final class WearableBtUuid {
      * Whether outbound secure RFCOMM to WearableBt should be attempted for this bonded device.
      */
     public static boolean shouldAttemptWearRfcomm(BluetoothDevice device) {
-        if (device == null) return false;
+        if (device == null || isExcludedNonWearOsBond(device)) return false;
         if (hasWearServiceUuid(device)) return true;
-        return looksLikeWearByNameOrClass(device);
+        return looksLikeWearOsByName(device);
     }
 
     /**

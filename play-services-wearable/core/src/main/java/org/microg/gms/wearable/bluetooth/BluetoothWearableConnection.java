@@ -13,11 +13,14 @@ import android.util.Log;
 import org.microg.gms.profile.Build;
 import org.microg.gms.wearable.ConnectHandshake;
 import org.microg.gms.wearable.WearableConnection;
+import org.microg.gms.wearable.diag.WearDiagnostics;
+import org.microg.gms.wearable.diag.WearHandshakeDiagnostics;
 import org.microg.gms.wearable.proto.Connect;
 import org.microg.gms.wearable.proto.MessagePiece;
 
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
+import java.io.PushbackInputStream;
 import java.io.EOFException;
 import java.io.IOException;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -38,14 +41,26 @@ public class BluetoothWearableConnection extends WearableConnection {
     private final Runnable writeStuckRunnable;
     private final long androidId;
     private final ConnectHandshake.LocalIdentity localIdentity;
+    private final String rfcommOpenMethod;
     private String peerNodeId;
     private boolean handshakeComplete = false;
     private volatile Thread readerThread;
 
-    public BluetoothWearableConnection(BluetoothSocket socket, ConnectHandshake.LocalIdentity localIdentity, Listener listener) throws IOException {
+    public BluetoothWearableConnection(BluetoothSocket socket,
+            ConnectHandshake.LocalIdentity localIdentity, Listener listener) throws IOException {
+        this(socket, localIdentity, listener, "unknown");
+    }
+
+    public BluetoothWearableConnection(BluetoothSocket socket,
+            ConnectHandshake.LocalIdentity localIdentity, Listener listener, String rfcommOpenMethod)
+            throws IOException {
         super(listener);
         this.socket = socket;
-        this.is = new DataInputStream(socket.getInputStream());
+        this.rfcommOpenMethod = rfcommOpenMethod != null ? rfcommOpenMethod : "unknown";
+        String address = socket.getRemoteDevice().getAddress();
+        PushbackInputStream pushback = WearHandshakeDiagnostics.probePeerPreamble(socket, address,
+                this.rfcommOpenMethod);
+        this.is = new DataInputStream(pushback);
         this.os = new DataOutputStream(socket.getOutputStream());
         this.localIdentity = localIdentity;
         this.localNodeId = localIdentity.nodeId;
@@ -102,6 +117,8 @@ public class BluetoothWearableConnection extends WearableConnection {
             return true;
 
         } catch (IOException e) {
+            WearHandshakeDiagnostics.stage(socket.getRemoteDevice().getAddress(), "failed",
+                    "exception=" + e.getMessage() + " rfcomm=" + rfcommOpenMethod);
             if (timedOut.get()) {
                 Log.e(TAG, "Handshake failed due to timeout", e);
             } else {
@@ -181,6 +198,8 @@ public class BluetoothWearableConnection extends WearableConnection {
             int len = is.readInt();
 
             if (len <= 0 || len > MAX_PIECE_SIZE) {
+                WearDiagnostics.info("handshake_read_invalid_len address=" + getRemoteAddress()
+                        + " len=" + len + " rfcomm=" + rfcommOpenMethod);
                 throw new IOException("Invalid piece length: " + len);
             }
 

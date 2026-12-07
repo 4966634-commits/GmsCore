@@ -7,6 +7,7 @@ import android.util.Log;
 import com.google.android.gms.wearable.Wearable;
 
 import org.microg.gms.profile.Build;
+import org.microg.gms.wearable.diag.WearHandshakeDiagnostics;
 import org.microg.gms.wearable.proto.Connect;
 import org.microg.gms.wearable.proto.RootMessage;
 
@@ -43,9 +44,26 @@ public class ConnectHandshake {
 
     public static Connect perform(WearableConnection connection, LocalIdentity local)
             throws IOException {
-        connection.writeMessage(new RootMessage.Builder().connect(build(local)).build());
+        String address = connection.getRemoteAddress();
+        WearHandshakeDiagnostics.stage(address, "write_local_connect",
+                "local_node=" + local.nodeId + " peer_version=" + PEER_VERSION);
+        try {
+            Connect outbound = build(local);
+            connection.writeMessage(new RootMessage.Builder().connect(outbound).build());
+        } catch (IOException e) {
+            WearHandshakeDiagnostics.stage(address, "failed",
+                    "during_write_local_connect err=" + e.getMessage());
+            throw e;
+        }
 
-        return readAndValidatePeerConnect(connection, local);
+        WearHandshakeDiagnostics.stage(address, "read_peer_connect", null);
+        try {
+            return readAndValidatePeerConnect(connection, local);
+        } catch (IOException e) {
+            WearHandshakeDiagnostics.stage(address, "failed",
+                    "during_read_peer_connect err=" + e.getMessage());
+            throw e;
+        }
     }
 
     public static Connect perform(
@@ -104,7 +122,13 @@ public class ConnectHandshake {
             throw new IOException("Null message during Connect handshake");
         }
         if (incoming.connect == null) {
-            throw new IOException("Peer did not start with Connect message, got: " + incoming);
+            String detail = "incoming_fields="
+                    + (incoming.e2eHandshake != null ? "e2eHandshake " : "")
+                    + (incoming.rpcRequest != null ? "rpcRequest " : "")
+                    + (incoming.controlMessage != null ? "controlMessage " : "")
+                    + (incoming.setDataItem != null ? "setDataItem " : "");
+            throw new IOException("Peer did not start with Connect message, got: " + incoming
+                    + " " + detail);
         }
 
         Connect peer = incoming.connect;
@@ -122,6 +146,9 @@ public class ConnectHandshake {
 
         Log.d(TAG, "readAndValidatePeerConnect: handshake complete, peerNodeId=" + peer.id +
                 " peerName=" + peer.name + " peerVersion=" + peer.peerVersion + "/" + peer.peerMinimumVersion);
+        WearHandshakeDiagnostics.stage(connection.getRemoteAddress(), "complete",
+                "peer_node=" + peer.id + " peer_ver=" + peer.peerVersion + "/"
+                        + peer.peerMinimumVersion);
         return peer;
     }
 

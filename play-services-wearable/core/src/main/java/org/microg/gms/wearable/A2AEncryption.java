@@ -1,6 +1,8 @@
 package org.microg.gms.wearable;
 
-// TODO: needed ukey2 or similar
+// Wear OS 5+ may require EncryptionHandshake / UKEY2 before or after Connect on RFCOMM
+// (see microg/GmsCore#4068 / #4071, Tallis #4012). SmartDevice Ukey2 lives in
+// org.microg.gms.smartdevice — not yet wired to BluetoothWearableConnection.
 
 public class A2AEncryption {
     private static final String TAG = "WearA2AEncryption";

@@ -200,6 +200,12 @@ public class BluetoothConnectionThread extends Thread implements Closeable {
         if (!running.get() || btAdapter == null || !btAdapter.isEnabled()) {
             throw new IOException("Bluetooth not available");
         }
+        if (WearRfcommHandshakeBackoff.isInBackoff(config.address)) {
+            throw new IOException("handshake backoff active for " + config.address);
+        }
+        if (WearableBtUuid.isExcludedNonWearOsBond(btDevice)) {
+            throw new IOException("skipped non-Wear-OS bond " + btDevice.getName());
+        }
 
         Log.d(TAG, "Connecting to " + config.address);
         WearDiagnostics.info("rfcomm_outbound_connect address=" + config.address
@@ -210,11 +216,13 @@ public class BluetoothConnectionThread extends Thread implements Closeable {
             btAdapter.cancelDiscovery();
         }
 
-        socket = WearBluetoothRfcomm.open(btDevice, WEAR_BT_UUID);
+        WearBluetoothRfcomm.OpenResult open = WearBluetoothRfcomm.open(btDevice, WEAR_BT_UUID);
+        socket = open.socket;
         connectSocketWithTimeout(socket);
 
         Log.d(TAG, "Socket connected to " + config.address);
-        WearDiagnostics.info("rfcomm_outbound_connected address=" + config.address);
+        WearDiagnostics.info("rfcomm_outbound_connected address=" + config.address + " rfcomm="
+                + open.method);
 
         isConnected = true;
         markActivity();
@@ -230,13 +238,15 @@ public class BluetoothConnectionThread extends Thread implements Closeable {
         );
 
         BluetoothWearableConnection btConn =
-                new BluetoothWearableConnection(socket, local, WearableConnection.NOOP);
+                new BluetoothWearableConnection(socket, local, WearableConnection.NOOP, open.method);
 
         wearableConnection = btConn;
 
         if (!btConn.handshake()) {
+            WearRfcommHandshakeBackoff.recordHandshakeFailure(config.address);
             throw new IOException("Bluetooth handshake failed");
         }
+        WearRfcommHandshakeBackoff.reset(config.address);
 
         new TransportConnectionHandler(wearableImpl, config).handle(btConn);
     }
