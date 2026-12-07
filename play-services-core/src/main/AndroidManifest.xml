@@ -457,6 +457,11 @@
             </intent-filter>
         </service>
 
+        <activity
+            android:name="com.google.android.gms.GrantFakeSignaturePermissionActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.DeviceDefault.Dialog" />
+
         <service
             android:name="org.microg.gms.wearable.WearableMediaBridge"
             android:exported="true"

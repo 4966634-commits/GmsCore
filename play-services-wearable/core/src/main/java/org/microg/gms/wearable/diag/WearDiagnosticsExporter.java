@@ -5,38 +5,55 @@
 
 package org.microg.gms.wearable.diag;
 
+import android.Manifest;
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothDevice;
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.database.Cursor;
+import android.os.ParcelUuid;
 import android.text.TextUtils;
+
+import androidx.core.content.ContextCompat;
 
 import com.google.android.gms.wearable.ConnectionConfiguration;
 import com.google.android.gms.wearable.internal.NodeParcelable;
 
+import org.microg.gms.utils.PackageSigningCertificates;
+import org.microg.gms.wearable.ClockworkNodePreferences;
+import org.microg.gms.wearable.ConfigurationDatabaseHelper;
+import org.microg.gms.wearable.NodeDatabaseHelper;
 import org.microg.gms.wearable.WearableImpl;
 import org.microg.gms.wearable.WearableService;
+import org.microg.gms.wearable.bluetooth.WearableBtUuid;
 
-import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /** Builds a shareable text snapshot for Wear OS hardware debugging. */
 public final class WearDiagnosticsExporter {
 
-    private static final String[] LOGCAT_TAGS = {
-            "WearDiag:I", "GmsWear:I", "GmsWearSvcImpl:I", "GmsWearSvc:D",
-            "WearableImpl:D", "WearMediaBridge:I", "TrustedPeersService:I"
+    private static final String WEAR_BT_UUID = "5e8945b0-9525-11e3-a5e2-0800200c9a66";
+    private static final String[] COMPANION_PACKAGES = {
+            "com.heytap.health.international",
+            "com.heytap.health",
     };
+    private static final long SERVICE_WARMUP_MS = 8000;
 
     private WearDiagnosticsExporter() {}
 
     public static File export(Context context) throws IOException {
         Context app = context.getApplicationContext();
+        WearDiagnostics.ensureInitialized(app);
+        WearableImpl wearable = WearableService.ensureInitialized(app, SERVICE_WARMUP_MS);
+
         File outDir = new File(app.getCacheDir(), "wear_diag");
         if (!outDir.exists() && !outDir.mkdirs()) {
             throw new IOException("Cannot create " + outDir);
@@ -44,40 +61,63 @@ public final class WearDiagnosticsExporter {
         String stamp = new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new Date());
         File out = new File(outDir, "wear-diagnostics-" + stamp + ".txt");
 
-        StringBuilder sb = new StringBuilder(16_384);
+        StringBuilder sb = new StringBuilder(24_576);
         sb.append("microG Wear OS diagnostics\n");
         sb.append("generated: ").append(stamp).append('\n');
         sb.append("gms_package: ").append(app.getPackageName()).append('\n');
+        sb.append("wearable_service_active: ").append(wearable != null).append('\n');
         sb.append('\n');
 
-        WearableImpl wearable = WearableService.getActiveWearableOrNull();
-        if (wearable == null) {
-            sb.append("(WearableService not running — open OHealth pairing or a Wear client first.)\n\n");
+        ClockworkNodePreferences prefs = new ClockworkNodePreferences(app);
+        sb.append("local_node_id: ").append(prefs.getLocalNodeId()).append('\n');
+        sb.append("peer_node_id: ").append(prefs.getPeerNodeId()).append('\n');
+        sb.append('\n');
+
+        if (wearable != null) {
+            appendLiveNodes(sb, wearable);
         } else {
-            appendNodes(sb, wearable);
-            appendConfigurations(sb, wearable);
-            appendAppKeys(sb, wearable);
-            appendCapabilityDataItems(sb, wearable);
+            sb.append("--- Connected nodes ---\n");
+            sb.append("(WearableService did not finish init within ").append(SERVICE_WARMUP_MS)
+                    .append("ms; configs/DB/bonded devices below are still valid.)\n\n");
         }
 
-        sb.append("--- WearDiag ring buffer (last events) ---\n");
+        appendConfigurationsFromDb(sb, app);
+        appendBondedBluetooth(sb, app);
+        appendCompanionPackages(sb, app);
+        appendAppKeysFromDb(sb, app);
+        appendCapabilityDataItemsFromDb(sb, app);
+
+        sb.append("--- WearDiag persisted log ---\n");
+        List<String> persisted = WearDiagnostics.copyPersistedLog();
+        if (persisted.isEmpty()) {
+            sb.append("(no persisted WearDiag events yet)\n");
+        } else {
+            for (String line : persisted) {
+                sb.append(line).append('\n');
+            }
+        }
+        sb.append('\n');
+
+        sb.append("--- WearDiag in-memory ring (last events this process) ---\n");
         for (String line : WearDiagnostics.copyRingBuffer()) {
             sb.append(line).append('\n');
         }
         sb.append('\n');
 
-        sb.append("--- logcat tail (filtered) ---\n");
-        sb.append(readLogcatTail());
+        sb.append("--- logcat ---\n");
+        sb.append("(skipped: without root, apps usually see only their own process; ")
+                .append("use WearDiag persisted log + adb logcat WearDiag:I on a debug build instead.)\n");
 
         try (FileOutputStream fos = new FileOutputStream(out)) {
             fos.write(sb.toString().getBytes(StandardCharsets.UTF_8));
         }
+        WearDiagnostics.info("wear_diag_export file=" + out.getName()
+                + " wearable_active=" + (wearable != null));
         return out;
     }
 
-    private static void appendNodes(StringBuilder sb, WearableImpl wearable) {
-        sb.append("--- Connected nodes ---\n");
-        sb.append("local_node_id: ").append(wearable.getLocalNodeId()).append('\n');
+    private static void appendLiveNodes(StringBuilder sb, WearableImpl wearable) {
+        sb.append("--- Connected nodes (live) ---\n");
         for (NodeParcelable node : wearable.getConnectedNodesParcelableList()) {
             sb.append("node id=").append(node.getId())
                     .append(" display=").append(node.getDisplayName()).append('\n');
@@ -85,24 +125,102 @@ public final class WearDiagnosticsExporter {
         sb.append('\n');
     }
 
-    private static void appendConfigurations(StringBuilder sb, WearableImpl wearable) {
-        sb.append("--- Connection configurations ---\n");
-        for (ConnectionConfiguration cfg : wearable.getConfigurations()) {
-            sb.append("name=").append(cfg.name)
-                    .append(" addr=").append(cfg.address)
-                    .append(" nodeId=").append(cfg.nodeId)
-                    .append(" peerNodeId=").append(cfg.peerNodeId)
-                    .append(" connected=").append(cfg.connected)
-                    .append(" pkg=").append(cfg.packageName)
-                    .append('\n');
+    private static void appendConfigurationsFromDb(StringBuilder sb, Context app) {
+        sb.append("--- Connection configurations (database) ---\n");
+        ConfigurationDatabaseHelper db = new ConfigurationDatabaseHelper(app);
+        try {
+            for (ConnectionConfiguration cfg : db.getAllConfigurations()) {
+                sb.append("name=").append(cfg.name)
+                        .append(" addr=").append(cfg.address)
+                        .append(" type=").append(cfg.type)
+                        .append(" role=").append(cfg.role)
+                        .append(" enabled=").append(cfg.enabled)
+                        .append(" nodeId=").append(cfg.nodeId)
+                        .append(" peerNodeId=").append(cfg.peerNodeId)
+                        .append(" connected=").append(cfg.connected)
+                        .append(" pkg=").append(cfg.packageName)
+                        .append('\n');
+            }
+        } finally {
+            db.close();
         }
         sb.append('\n');
     }
 
-    private static void appendAppKeys(StringBuilder sb, WearableImpl wearable) {
-        sb.append("--- Data layer app keys (peer packages + cert digests) ---\n");
-        Context ctx = wearable.getContext();
-        Cursor cursor = wearable.getNodeDatabase().getReadableDatabase().rawQuery(
+    private static void appendBondedBluetooth(StringBuilder sb, Context app) {
+        sb.append("--- Bonded Bluetooth devices ---\n");
+        if (ContextCompat.checkSelfPermission(app, Manifest.permission.BLUETOOTH_CONNECT)
+                != PackageManager.PERMISSION_GRANTED) {
+            sb.append("(BLUETOOTH_CONNECT not granted)\n\n");
+            return;
+        }
+        BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
+        if (adapter == null) {
+            sb.append("(no Bluetooth adapter)\n\n");
+            return;
+        }
+        Set<BluetoothDevice> bonded = adapter.getBondedDevices();
+        if (bonded == null || bonded.isEmpty()) {
+            sb.append("(no bonded devices)\n\n");
+            return;
+        }
+        for (BluetoothDevice device : bonded) {
+            sb.append("name=").append(device.getName())
+                    .append(" address=").append(device.getAddress())
+                    .append(" bond_state=").append(device.getBondState())
+                    .append(" wear_uuid_advertised=")
+                    .append(deviceHasWearUuid(device))
+                    .append(" likely_wear=").append(WearableBtUuid.isLikelyWearDevice(device))
+                    .append('\n');
+            ParcelUuid[] uuids = device.getUuids();
+            if (uuids != null && uuids.length > 0) {
+                sb.append("  uuids:");
+                for (ParcelUuid uuid : uuids) {
+                    sb.append(' ').append(uuid != null ? uuid.getUuid() : "null");
+                }
+                sb.append('\n');
+            } else {
+                sb.append("  uuids: (none cached — run SDP after bond)\n");
+            }
+        }
+        sb.append("expected_wearable_bt_uuid: ").append(WEAR_BT_UUID).append('\n');
+        sb.append('\n');
+    }
+
+    private static boolean deviceHasWearUuid(BluetoothDevice device) {
+        ParcelUuid[] uuids = device.getUuids();
+        if (uuids == null) return false;
+        for (ParcelUuid uuid : uuids) {
+            if (WearableBtUuid.PARCEL.equals(uuid)) return true;
+        }
+        return false;
+    }
+
+    private static void appendCompanionPackages(StringBuilder sb, Context app) {
+        sb.append("--- Phone companion packages (installed + signing certs) ---\n");
+        PackageManager pm = app.getPackageManager();
+        for (String pkg : COMPANION_PACKAGES) {
+            try {
+                pm.getPackageInfo(pkg, 0);
+                List<String> sha256 = WearDiagnostics.certSha256HexList(app, pkg);
+                List<String> sha1 = PackageSigningCertificates.getSha1HexDigests(pm, pkg);
+                sb.append("package=").append(pkg).append(" installed=true");
+                sb.append(" version=").append(
+                        pm.getPackageInfo(pkg, 0).versionName);
+                sb.append(" sha1=").append(TextUtils.join("|", sha1));
+                sb.append(" sha256=").append(TextUtils.join("|", sha256));
+                sb.append('\n');
+            } catch (PackageManager.NameNotFoundException e) {
+                sb.append("package=").append(pkg).append(" installed=false\n");
+            }
+        }
+        sb.append('\n');
+    }
+
+    private static void appendAppKeysFromDb(StringBuilder sb, Context app) {
+        sb.append("--- Data layer app keys (database) ---\n");
+        NodeDatabaseHelper db = new NodeDatabaseHelper(app);
+        Cursor cursor = db.getReadableDatabase().rawQuery(
                 "SELECT DISTINCT packageName, signatureDigest FROM appkeys ORDER BY packageName",
                 null);
         if (cursor != null) {
@@ -110,22 +228,24 @@ public final class WearDiagnosticsExporter {
                 while (cursor.moveToNext()) {
                     String pkg = cursor.getString(0);
                     String sha1 = cursor.getString(1);
-                    String sha256 = WearDiagnostics.certSha256Hex(ctx, pkg);
+                    List<String> sha256 = WearDiagnostics.certSha256HexList(app, pkg);
                     sb.append("package=").append(pkg)
                             .append(" data_layer_sha1=").append(sha1)
-                            .append(" cert_sha256=").append(sha256)
+                            .append(" installed_sha256=").append(TextUtils.join("|", sha256))
                             .append('\n');
                 }
             } finally {
                 cursor.close();
             }
         }
+        db.close();
         sb.append('\n');
     }
 
-    private static void appendCapabilityDataItems(StringBuilder sb, WearableImpl wearable) {
-        sb.append("--- Capability data items ---\n");
-        Cursor cursor = wearable.getNodeDatabase().getReadableDatabase().rawQuery(
+    private static void appendCapabilityDataItemsFromDb(StringBuilder sb, Context app) {
+        sb.append("--- Capability data items (database) ---\n");
+        NodeDatabaseHelper db = new NodeDatabaseHelper(app);
+        Cursor cursor = db.getReadableDatabase().rawQuery(
                 "SELECT d.host, d.path, a.packageName, a.signatureDigest FROM dataitems d "
                         + "JOIN appkeys a ON d.appkeys_id = a._id "
                         + "WHERE d.deleted = 0 AND d.path LIKE '/capabilities/%' "
@@ -144,26 +264,7 @@ public final class WearDiagnosticsExporter {
                 cursor.close();
             }
         }
+        db.close();
         sb.append('\n');
-    }
-
-    private static String readLogcatTail() {
-        StringBuilder log = new StringBuilder();
-        try {
-            String filter = TextUtils.join(" ", LOGCAT_TAGS);
-            Process p = Runtime.getRuntime().exec(new String[]{
-                    "logcat", "-d", "-t", "200", filter});
-            try (BufferedReader reader = new BufferedReader(
-                    new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    log.append(line).append('\n');
-                }
-            }
-            p.waitFor();
-        } catch (Exception e) {
-            log.append("(logcat unavailable: ").append(e.getMessage()).append(")\n");
-        }
-        return log.toString();
     }
 }

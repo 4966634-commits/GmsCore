@@ -6,13 +6,10 @@
 package org.microg.gms.wearable.diag;
 
 import android.content.Context;
-import android.content.pm.PackageInfo;
-import android.content.pm.PackageManager;
-import android.content.pm.Signature;
 import android.text.TextUtils;
 import android.util.Log;
 
-import org.microg.gms.common.PackageUtils;
+import org.microg.gms.utils.PackageSigningCertificates;
 
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -22,7 +19,7 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
 
-/** Structured INFO logging and in-memory ring buffer for Wear hardware sessions. */
+/** Structured INFO logging, in-memory ring buffer, and on-disk event log for Wear hardware sessions. */
 public final class WearDiagnostics {
     public static final String TAG = "WearDiag";
     private static final int RING_CAPACITY = 200;
@@ -30,7 +27,29 @@ public final class WearDiagnostics {
     private static final Deque<String> ring = new ArrayDeque<>();
     private static final Object ringLock = new Object();
 
+    private static volatile Context appContext;
+    private static volatile WearDiagnosticsLogStore logStore;
+
     private WearDiagnostics() {}
+
+    public static void ensureInitialized(Context context) {
+        if (context == null) return;
+        if (appContext != null) return;
+        synchronized (WearDiagnostics.class) {
+            if (appContext != null) return;
+            appContext = context.getApplicationContext();
+            logStore = new WearDiagnosticsLogStore(appContext);
+            List<String> persisted = logStore.readTail(RING_CAPACITY);
+            synchronized (ringLock) {
+                for (String line : persisted) {
+                    while (ring.size() >= RING_CAPACITY) {
+                        ring.removeFirst();
+                    }
+                    ring.addLast(line);
+                }
+            }
+        }
+    }
 
     public static void info(String message) {
         Log.i(TAG, message);
@@ -44,13 +63,17 @@ public final class WearDiagnostics {
 
     public static void logPeerSignatureIssue(Context context, String reason, String packageName,
             String peerSha1Digest, String nodeId, String nodeDisplay) {
+        ensureInitialized(context);
         String installedSha1 = safeSha1(context, packageName);
-        String sha256 = certSha256Hex(context, packageName);
+        List<String> sha256s = certSha256HexList(context, packageName);
         StringBuilder sb = new StringBuilder(reason);
         sb.append(" package=").append(packageName);
         sb.append(" peer_sha1=").append(peerSha1Digest);
         sb.append(" installed_sha1=").append(installedSha1);
-        sb.append(" cert_sha256=").append(sha256);
+        sb.append(" cert_sha256=").append(sha256s.isEmpty() ? "" : sha256s.get(0));
+        if (sha256s.size() > 1) {
+            sb.append(" cert_sha256_all=").append(TextUtils.join(",", sha256s));
+        }
         if (!TextUtils.isEmpty(nodeId)) {
             sb.append(" node_id=").append(nodeId);
         }
@@ -81,22 +104,37 @@ public final class WearDiagnostics {
         }
     }
 
-    public static String certSha256Hex(Context context, String packageName) {
-        if (context == null || TextUtils.isEmpty(packageName)) return "";
-        try {
-            PackageInfo info = context.getPackageManager().getPackageInfo(
-                    packageName, PackageManager.GET_SIGNATURES);
-            if (info.signatures == null || info.signatures.length == 0) return "";
-            return sha256Hex(info.signatures[0].toByteArray());
-        } catch (PackageManager.NameNotFoundException e) {
-            return "";
+    public static List<String> copyPersistedLog() {
+        WearDiagnosticsLogStore store = logStore;
+        if (store == null) return new ArrayList<>();
+        return store.readAllLines();
+    }
+
+    public static List<String> certSha256HexList(Context context, String packageName) {
+        if (context == null || TextUtils.isEmpty(packageName)) return new ArrayList<>();
+        ensureInitialized(context);
+        List<String> out = new ArrayList<>();
+        for (com.google.android.gms.common.internal.CertData cert
+                : PackageSigningCertificates.getSigningCertificates(
+                context.getPackageManager(), packageName)) {
+            String hex = sha256Hex(cert.getBytes());
+            if (!hex.isEmpty() && !out.contains(hex)) {
+                out.add(hex);
+            }
         }
+        return out;
+    }
+
+    public static String certSha256Hex(Context context, String packageName) {
+        List<String> list = certSha256HexList(context, packageName);
+        return list.isEmpty() ? "" : list.get(0);
     }
 
     private static String safeSha1(Context context, String packageName) {
         try {
-            String d = PackageUtils.firstSignatureDigest(context, packageName);
-            return d != null ? d : "";
+            List<String> digests = PackageSigningCertificates.getSha1HexDigests(
+                    context.getPackageManager(), packageName);
+            return digests.isEmpty() ? "" : digests.get(0);
         } catch (Exception e) {
             return "";
         }
@@ -117,11 +155,16 @@ public final class WearDiagnostics {
     }
 
     private static void appendRing(String line) {
+        String stamped = System.currentTimeMillis() + " " + line;
         synchronized (ringLock) {
             while (ring.size() >= RING_CAPACITY) {
                 ring.removeFirst();
             }
-            ring.addLast(System.currentTimeMillis() + " " + line);
+            ring.addLast(stamped);
+        }
+        WearDiagnosticsLogStore store = logStore;
+        if (store != null) {
+            store.appendLine(stamped);
         }
     }
 }

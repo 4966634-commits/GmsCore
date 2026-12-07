@@ -20,6 +20,7 @@ import android.Manifest;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.Context;
+import android.content.Intent;
 import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
@@ -38,6 +39,7 @@ import com.google.android.gms.wearable.internal.NodeParcelable;
 import org.microg.gms.BaseService;
 import org.microg.gms.common.GmsService;
 import org.microg.gms.common.PackageUtils;
+import org.microg.gms.wearable.diag.WearDiagnostics;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -99,9 +101,38 @@ public class WearableService extends BaseService {
         super("GmsWearSvc", GmsService.WEAR);
     }
 
+    /**
+     * Starts {@link WearableService} if needed and waits for {@link WearableImpl} init (e.g. diagnostics export).
+     */
+    public static WearableImpl ensureInitialized(Context context, long timeoutMs) {
+        WearDiagnostics.ensureInitialized(context);
+        Context app = context.getApplicationContext();
+        WearableImpl existing = activeWearable;
+        if (existing != null) return existing;
+        try {
+            Intent intent = new Intent(app, WearableService.class);
+            app.startService(intent);
+        } catch (Exception e) {
+            WearDiagnostics.info("wear_service_start_failed error=" + e.getMessage());
+        }
+        long deadline = System.currentTimeMillis() + Math.max(500, timeoutMs);
+        while (System.currentTimeMillis() < deadline) {
+            existing = activeWearable;
+            if (existing != null) return existing;
+            try {
+                Thread.sleep(50);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+        return activeWearable;
+    }
+
     @Override
     public void onCreate() {
         super.onCreate();
+        WearDiagnostics.ensureInitialized(this);
         createNotificationChannel();
         initThread = new HandlerThread("WearableServiceInit");
         initThread.start();
