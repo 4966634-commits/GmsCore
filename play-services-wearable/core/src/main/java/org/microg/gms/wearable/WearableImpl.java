@@ -1596,6 +1596,17 @@ public class WearableImpl {
         }
     }
 
+    /** After phone-side Wear TOS / OHealth setup — refresh setup markers toward the watch. */
+    public void onPhoneWearTermsAccepted(String peerNodeId) {
+        WearDiagnostics.info("oobe_phone_terms_accepted peer=" + peerNodeId);
+        if (peerNodeId != null) {
+            publishOobeSetupMarkerIfNeeded(peerNodeId);
+        }
+        for (String activePeer : new ArrayList<>(activeConnections.keySet())) {
+            publishOobeSetupMarkerIfNeeded(activePeer);
+        }
+    }
+
     public void onPeerConnected(NodeParcelable node) {
         Log.d(TAG, "onPeerConnected: " + node);
         WearDiagnostics.peerConnected(node.getId(), node.getDisplayName());

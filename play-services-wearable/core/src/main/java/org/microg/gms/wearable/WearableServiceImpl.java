@@ -82,6 +82,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -423,6 +424,7 @@ public class WearableServiceImpl extends IWearableService.Stub {
     @Override
     public void getDataItem(IWearableCallbacks callbacks, final Uri uri) throws RemoteException {
         Log.d(TAG, "getDataItem: " + uri);
+        logHeytapWearableApi("getDataItem", "uri=" + uri);
         postMain(callbacks, () -> {
             DataItemRecord record = wearable.getDataItemByUri(uri, packageName);
             if (record != null) {
@@ -449,6 +451,7 @@ public class WearableServiceImpl extends IWearableService.Stub {
     @Override
     public void getDataItemsByUriWithFilter(IWearableCallbacks callbacks, final Uri uri, int typeFilter) throws RemoteException {
         Log.d(TAG, "getDataItemsByUri: " + uri);
+        logHeytapWearableApi("getDataItemsByUri", "uri=" + uri + " filter=" + typeFilter);
         postMain(callbacks, () -> {
             callbacks.onDataItemChanged(wearable.getDataItemsByUriAsHolder(uri, packageName));
         });
@@ -524,6 +527,8 @@ public class WearableServiceImpl extends IWearableService.Stub {
     @Override
     public void sendRequestWithOptions(IWearableCallbacks callbacks, final String targetNodeId, final String path, final byte[] data, MessageOptions options) throws RemoteException {
         Log.d(TAG, "sendRequest: " + targetNodeId + " / " + path + ": " + (data == null ? null : Base64.encodeToString(data, Base64.NO_WRAP)));
+        logHeytapWearableApi("sendRequest", "node=" + targetNodeId + " path=" + path
+                + " len=" + (data != null ? data.length : 0));
         this.wearable.networkHandler.post(new CallbackRunnable(callbacks) {
             @Override
             public void run(IWearableCallbacks callbacks) throws RemoteException {
@@ -1045,9 +1050,15 @@ public class WearableServiceImpl extends IWearableService.Stub {
                 Log.w(TAG, "acceptTerms: recordSwaadlOptIn failed", e);
             }
             if (backup == null) {
+                wearable.onPhoneWearTermsAccepted(request.nodeId);
                 postStatus(callbacks, "acceptTerms", CommonStatusCodes.SUCCESS);
             } else {
-                sendBackupRequest(backup, code -> postStatus(callbacks, "acceptTerms", code));
+                sendBackupRequest(backup, code -> {
+                    if (code == CommonStatusCodes.SUCCESS) {
+                        wearable.onPhoneWearTermsAccepted(request.nodeId);
+                    }
+                    postStatus(callbacks, "acceptTerms", code);
+                });
             }
         });
     }
@@ -2655,5 +2666,16 @@ public class WearableServiceImpl extends IWearableService.Stub {
             sb.append(n.getId()).append(n.isNearby() ? ":nearby" : ":remote");
         }
         return sb.append(']').toString();
+    }
+
+    private void logHeytapWearableApi(String api, String detail) {
+        if (!WearableImpl.isHeytapCompanionPackageName(packageName)) return;
+        String d = detail != null ? detail : "";
+        String lower = d.toLowerCase(Locale.ROOT);
+        if (lower.contains("status") || lower.contains("setup") || lower.contains("device")
+                || lower.contains("watchface") || lower.contains("watch_face")
+                || lower.contains("oobe") || lower.contains("heytap")) {
+            WearDiagnostics.info("ohealth_api_" + api + " " + d);
+        }
     }
 }

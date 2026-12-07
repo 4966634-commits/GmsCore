@@ -34,7 +34,7 @@ Stock OHealth calls `GooglePlayServicesUtil` / `GoogleApiAvailability` in **its 
 |------|------|--------|
 | **A — Huawei hw APK (preferred)** | EMUI / P60 lab | Install **`com.google.android.gms-252432000-hw.apk`** (`mapboxHuawei` build, includes `fake-signature` Huawei hook). microG **Self-Check → Signature spoofing**: all green; tap **Grant signature spoofing permission** for GMS if offered. Then stock OHealth 5.1.14. |
 | **B — ROM spoof** | Lineage / patched framework | Generic `FAKE_PACKAGE_SIGNATURE` ROM support (see microG docs). Same Self-Check. |
-| **C — Patched OHealth (LOCAL)** | A/B fail on EMUI | Re-signed OHealth that skips GMS signature / status-34 — **only after** documenting `installed_sha1`; regression baseline differs from `wear-known-good-1`. |
+| **C — Patched OHealth (LOCAL, P60)** | A/B fail on EMUI | **Signature gate only** (bypass `GooglePlayServicesUtil` invalid GMS cert). **No** status-34 or other behaviour patches — status 34 / „Zakończ konfigurowanie…” → **microG** (#2843). Document `installed_sha1` in PR. |
 
 GmsCore **cannot** override OHealth’s bundled client library from the GMS process; there is no server-side emulate except Huawei **`-hw`** flavor + framework hook.
 

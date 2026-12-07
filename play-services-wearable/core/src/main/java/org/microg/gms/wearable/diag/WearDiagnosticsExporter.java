@@ -26,6 +26,7 @@ import org.microg.gms.wearable.NodeDatabaseHelper;
 import org.microg.gms.wearable.WearableImpl;
 import org.microg.gms.wearable.WearableService;
 import org.microg.gms.wearable.WearDebugPreferences;
+import org.microg.gms.wearable.core.BuildConfig;
 import org.microg.gms.wearable.bluetooth.WearInboundListenDebug;
 import org.microg.gms.wearable.bluetooth.WearableBtUuid;
 
@@ -92,6 +93,13 @@ public final class WearDiagnosticsExporter {
         StringBuilder sb = new StringBuilder(24_576);
         sb.append("microG Wear OS diagnostics\n");
         sb.append("generated: ").append(stamp).append('\n');
+        sb.append("gms_build_git_sha: ").append(BuildConfig.WEAR_BUILD_GIT_SHA).append('\n');
+        try {
+            sb.append("gms_version_name: ")
+                    .append(app.getPackageManager().getPackageInfo(app.getPackageName(), 0).versionName)
+                    .append('\n');
+        } catch (PackageManager.NameNotFoundException ignored) {
+        }
         sb.append("gms_package: ").append(app.getPackageName()).append('\n');
         WearableServiceInitStatus.ensureInitialized(app);
         WearableServiceInitStatus.WearableImplActive serviceState =

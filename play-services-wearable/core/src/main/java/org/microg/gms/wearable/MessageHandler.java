@@ -797,12 +797,22 @@ public class MessageHandler extends ServerMessageListener {
         if (path == null) return;
         String lower = path.toLowerCase();
         if (!lower.contains("setup") && !lower.contains("setupwizard") && !lower.contains("watchface")
-                && !lower.contains("device") && !lower.contains("oem")) {
+                && !lower.contains("device") && !lower.contains("oem")
+                && !lower.contains("status") && !lower.contains("face")) {
             return;
         }
         int dataLen = record.dataItem.data != null ? record.dataItem.data.length : 0;
+        String preview = "";
+        if (record.dataItem.data != null && record.dataItem.data.length > 0) {
+            int n = Math.min(24, record.dataItem.data.length);
+            StringBuilder hex = new StringBuilder(n * 2);
+            for (int i = 0; i < n; i++) {
+                hex.append(String.format(java.util.Locale.ROOT, "%02x", record.dataItem.data[i]));
+            }
+            preview = " hex=" + hex;
+        }
         WearDiagnostics.info("ohealth_data_in peer=" + sourceNodeId + " pkg=" + record.packageName
-                + " path=" + path + " bytes=" + dataLen);
+                + " path=" + path + " bytes=" + dataLen + preview);
     }
 
     public void sendMessageReceived(String packageName, MessageEventParcelable messageEvent) {
