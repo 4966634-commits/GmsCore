@@ -7,6 +7,7 @@ import com.google.android.gms.wearable.Wearable;
 
 import org.microg.gms.profile.Build;
 import org.microg.gms.wearable.diag.WearHandshakeDiagnostics;
+import org.microg.gms.wearable.diag.WearHandshakeFrameLog;
 import org.microg.gms.wearable.proto.Connect;
 import org.microg.gms.wearable.proto.RootMessage;
 
@@ -48,8 +49,11 @@ public class ConnectHandshake {
                 "local_node=" + local.nodeId + " peer_version=" + PEER_VERSION);
         try {
             Connect outbound = build(local);
-            connection.writeMessage(new RootMessage.Builder().connect(outbound).build());
+            RootMessage root = new RootMessage.Builder().connect(outbound).build();
+            WearHandshakeFrameLog.logConnectOutbound(address, root);
+            connection.writeMessage(root);
         } catch (IOException e) {
+            connection.logInboundBytesBeforeFailure(address, "write_local_connect");
             WearHandshakeDiagnostics.stage(address, "failed",
                     "during_write_local_connect err=" + e.getMessage());
             throw e;
@@ -61,6 +65,7 @@ public class ConnectHandshake {
             return readAndValidatePeerConnect(connection, local);
         } catch (IOException e) {
             long elapsed = System.currentTimeMillis() - readStart;
+            connection.logInboundBytesBeforeFailure(address, "read_peer_connect");
             WearHandshakeDiagnostics.stage(address, "failed",
                     "during_read_peer_connect elapsed_ms=" + elapsed + " err=" + e.getMessage());
             throw e;

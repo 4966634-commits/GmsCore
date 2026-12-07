@@ -63,6 +63,28 @@ public final class WearHandshakeDiagnostics {
                 + " peer_sent=" + total + " hex=" + bytesToHex(buf, total));
     }
 
+    public static void logOutboundFrame(String address, String kind, byte[] bytes) {
+        int len = bytes == null ? 0 : bytes.length;
+        int hexLen = Math.min(len, WearHandshakeFrameLog.MAX_HEX);
+        String hex = bytes == null ? "" : bytesToHex(bytes, hexLen);
+        String trunc = len > hexLen ? " trunc=true" : "";
+        WearDiagnostics.info("handshake_outbound address=" + address + " kind=" + kind
+                + " bytes=" + len + " hex=" + hex + trunc);
+    }
+
+    public static void logInboundBeforeEof(String address, String phase, byte[] bytes) {
+        int len = bytes == null ? 0 : bytes.length;
+        if (len == 0) {
+            WearDiagnostics.info("handshake_inbound_eof address=" + address + " phase=" + phase
+                    + " bytes=0");
+            return;
+        }
+        int hexLen = Math.min(len, WearHandshakeFrameLog.MAX_HEX);
+        WearDiagnostics.info("handshake_inbound_eof address=" + address + " phase=" + phase
+                + " bytes=" + len + " hex=" + bytesToHex(bytes, hexLen)
+                + (len > hexLen ? " trunc=true" : ""));
+    }
+
     public static void stage(String address, String stage, String detail) {
         String line = "handshake_stage address=" + address + " stage=" + stage;
         if (detail != null && !detail.isEmpty()) {

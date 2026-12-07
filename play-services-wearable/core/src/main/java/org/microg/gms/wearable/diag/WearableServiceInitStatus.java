@@ -73,6 +73,7 @@ public final class WearableServiceInitStatus {
     }
 
     public static String getLastError() {
+        if (initSucceeded) return null;
         return lastError;
     }
 
@@ -157,6 +158,9 @@ public final class WearableServiceInitStatus {
             onCreateCalled = line.contains("onCreate=true");
             initFinished = line.contains("finished=true");
             initSucceeded = line.contains("success=true");
+            if (initSucceeded) {
+                lastError = null;
+            }
             int atIdx = line.indexOf(" at=");
             if (atIdx >= 0) {
                 int end = line.indexOf(' ', atIdx + 4);
@@ -166,12 +170,18 @@ public final class WearableServiceInitStatus {
                 } catch (NumberFormatException ignored) {
                 }
             }
-            int errIdx = line.indexOf(" err=");
-            if (errIdx >= 0) {
-                String err = line.substring(errIdx + 5).trim();
-                if (!err.isEmpty()) lastError = err;
+            if (!initSucceeded) {
+                int errIdx = line.indexOf(" err=");
+                if (errIdx >= 0) {
+                    String err = line.substring(errIdx + 5).trim();
+                    if (!err.isEmpty()) lastError = err;
+                }
             }
         } catch (Exception ignored) {
+        }
+        if (initSucceeded) {
+            lastError = null;
+            persistState();
         }
     }
 }

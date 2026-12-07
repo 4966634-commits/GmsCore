@@ -95,6 +95,11 @@ public abstract class WearableConnection implements Runnable {
 
     protected abstract void writeMessagePiece(MessagePiece piece) throws IOException;
 
+    /** Best-effort peek of bytes already readable when handshake I/O fails (RFCOMM subclasses). */
+    public void logInboundBytesBeforeFailure(String address, String phase) {
+        // default: no raw socket access
+    }
+
     protected RootMessage readMessage() throws IOException {
         while (true) {
             MessagePiece piece = readMessagePiece();

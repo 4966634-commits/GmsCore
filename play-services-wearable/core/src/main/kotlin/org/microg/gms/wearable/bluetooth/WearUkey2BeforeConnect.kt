@@ -15,8 +15,10 @@ import com.google.security.cryptauth.lib.securegcm.Ukey2HandshakeCipher
 import com.google.security.cryptauth.lib.securegcm.Ukey2Message
 import okio.ByteString.Companion.toByteString
 import org.microg.gms.wearable.WearDebugPreferences
+import android.util.Log
 import org.microg.gms.wearable.diag.WearDiagnostics
 import org.microg.gms.wearable.diag.WearHandshakeDiagnostics
+import org.microg.gms.wearable.diag.WearHandshakeFrameLog
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.IOException
@@ -25,6 +27,7 @@ import java.security.SecureRandom
 
 /** Optional UKEY2 round before Wear {@code Connect} (debug toggle). */
 object WearUkey2BeforeConnect {
+    private const val TAG = "Ukey2"
     private const val UKEY2_VERSION = 1
     private const val UKEY2_NEXT_PROTOCOL = "AES_256_CBC-HMAC_SHA256"
     private const val ENCRYPTION_UKEY2: Byte = 8
@@ -33,7 +36,9 @@ object WearUkey2BeforeConnect {
     @Throws(IOException::class)
     fun runIfEnabled(context: Context, address: String, `in`: DataInputStream, out: DataOutputStream) {
         if (!WearDebugPreferences.isUkey2BeforeConnect(context)) return
+        Log.i(TAG, "ukey2_before_connect_begin address=$address")
         WearDiagnostics.info("ukey2_before_connect_begin address=$address")
+        WearHandshakeFrameLog.logUkey2Selector(address, ENCRYPTION_UKEY2)
         out.write(ENCRYPTION_UKEY2.toInt())
         out.flush()
         WearDiagnostics.info("ukey2_selector_sent address=$address byte=08")
@@ -50,9 +55,11 @@ object WearUkey2BeforeConnect {
             message_type = Ukey2Message.Type.CLIENT_INIT,
             message_data = clientInitPayload.toByteString()
         ).encode()
+        WearHandshakeFrameLog.logUkey2LengthPrefixed(address, "ukey2_client_init_message", clientInit)
         out.writeInt(clientInit.size)
         out.write(clientInit)
         out.flush()
+        Log.i(TAG, "ukey2_client_init_sent address=$address len=${clientInit.size}")
         WearDiagnostics.info("ukey2_client_init_sent address=$address len=${clientInit.size}")
         pollAndLogAvailable(`in`, address, "after_client_init", 800)
         WearDiagnostics.info("ukey2_before_connect_end address=$address")

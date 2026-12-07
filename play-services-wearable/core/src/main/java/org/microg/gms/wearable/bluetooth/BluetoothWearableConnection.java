@@ -157,6 +157,31 @@ public class BluetoothWearableConnection extends WearableConnection {
         return handshakeComplete;
     }
 
+    @Override
+    public void logInboundBytesBeforeFailure(String address, String phase) {
+        try {
+            int avail = pushback.available();
+            if (avail <= 0) {
+                WearHandshakeDiagnostics.logInboundBeforeEof(address, phase, null);
+                return;
+            }
+            int cap = Math.min(avail, 128);
+            byte[] buf = new byte[cap];
+            int read = pushback.read(buf);
+            if (read > 0) {
+                byte[] peek = new byte[read];
+                System.arraycopy(buf, 0, peek, 0, read);
+                for (int i = read - 1; i >= 0; i--) {
+                    pushback.unread(peek[i] & 0xff);
+                }
+                WearHandshakeDiagnostics.logInboundBeforeEof(address, phase, peek);
+            }
+        } catch (IOException e) {
+            WearDiagnostics.info("handshake_inbound_eof address=" + address + " phase=" + phase
+                    + " err=" + e.getMessage());
+        }
+    }
+
     protected void writeMessagePiece(MessagePiece piece) throws IOException {
         byte[] bytes = MessagePiece.ADAPTER.encode(piece);
 

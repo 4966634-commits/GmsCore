@@ -51,7 +51,8 @@ public final class WearPermissionSnapshot {
                 .append(WearableServiceInitStatus.describeForExport(app))
                 .append('\n');
         String initErr = WearableServiceInitStatus.getLastError();
-        if (!TextUtils.isEmpty(initErr)) {
+        if (!WearableServiceInitStatus.isServiceInitializedForExport(app)
+                && !TextUtils.isEmpty(initErr)) {
             sb.append("wear_service_last_error: ").append(initErr).append('\n');
         }
         sb.append('\n');
