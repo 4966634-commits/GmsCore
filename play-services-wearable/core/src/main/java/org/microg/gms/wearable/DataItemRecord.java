@@ -105,9 +105,15 @@ public class DataItemRecord {
     }
 
     public SetDataItem toSetDataItem() {
+        return toSetDataItemWithWireDigest(signatureDigest);
+    }
+
+    /** When the watch expects a stock companion cert, pass its SHA-1 here for the on-wire AppKey. */
+    public SetDataItem toSetDataItemWithWireDigest(String wireSignatureDigest) {
+        String digestOnWire = wireSignatureDigest != null ? wireSignatureDigest : signatureDigest;
         SetDataItem.Builder builder = new SetDataItem.Builder()
                 .packageName(packageName)
-                .signatureDigest(signatureDigest)
+                .signatureDigest(digestOnWire)
                 .uri(dataItem.uri.toString())
                 .seqId(seqId)
                 .deleted(deleted)

@@ -36,6 +36,8 @@ If RFCOMM handshake completes but the watch closes ~300 ms after sync: check pho
 
 **OHealth `status=34` / `microG: ignore watch status 34`:** likely a **patched OHealth** expecting stock GMS OOBE handlers; coordinate with LOCAL (`local/health-bridge` / ReVanced). Phone GMS must still complete data layer + messages.
 
+**`unknown_peer_appkey` (watch `peer_sha1` = stock OHealth `114b6eca…`, phone `installed_sha1` ≠):** microG maps known stock companion SHA-1 → locally installed package digest (`WearCompanionPeerCerts` + `PeerSignatureMatcher`); outbound `SetDataItem` uses stock SHA-1 on the wire so the watch accepts phone-originated setup items. **Stock-signed OHealth** is still preferable (auth + fewer surprises); re-sign/patch is tolerated for data layer only.
+
 ## Watch logcat (when adb available)
 
 ```bash
