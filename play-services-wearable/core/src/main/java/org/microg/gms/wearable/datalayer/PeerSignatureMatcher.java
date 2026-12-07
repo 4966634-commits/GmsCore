@@ -13,14 +13,11 @@ import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
-import android.content.pm.Signature;
+import android.os.Build;
 import android.text.TextUtils;
-
-import org.microg.gms.common.PackageUtils;
+import org.microg.gms.utils.PackageSigningCertificates;
 import org.microg.gms.wearable.proto.AppKey;
 
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -41,8 +38,8 @@ public final class PeerSignatureMatcher {
     public boolean matchesInstalled(String packageName, String sha1Digest) {
         if (TextUtils.isEmpty(packageName) || TextUtils.isEmpty(sha1Digest)) return false;
         try {
-            String local = PackageUtils.firstSignatureDigest(context, packageName);
-            return WearSignatureDigests.sha1DigestsEqual(sha1Digest, local);
+            return PackageSigningCertificates.matchesAnySha1Digest(
+                    context.getPackageManager(), packageName, sha1Digest);
         } catch (Exception e) {
             return false;
         }
@@ -90,33 +87,19 @@ public final class PeerSignatureMatcher {
         synchronized (packagesBySha1) {
             if (now - indexBuiltAtMs < 60_000 && !packagesBySha1.isEmpty()) return;
             packagesBySha1.clear();
-            List<PackageInfo> packages = context.getPackageManager()
-                    .getInstalledPackages(PackageManager.GET_SIGNATURES);
+            int pkgFlags = Build.VERSION.SDK_INT >= 28
+                    ? PackageManager.GET_SIGNING_CERTIFICATES
+                    : PackageManager.GET_SIGNATURES;
+            List<PackageInfo> packages = context.getPackageManager().getInstalledPackages(pkgFlags);
             if (packages == null) return;
             for (PackageInfo pi : packages) {
-                if (pi.signatures == null || pi.signatures.length == 0) continue;
-                String sha1 = digestSha1Hex(pi.signatures[0]);
-                if (sha1 == null) continue;
-                packagesBySha1.computeIfAbsent(sha1, k -> new ArrayList<>()).add(pi.packageName);
+                for (String sha1 : PackageSigningCertificates.getSha1HexDigests(
+                        context.getPackageManager(), pi.packageName)) {
+                    packagesBySha1.computeIfAbsent(sha1.toLowerCase(Locale.ROOT),
+                            k -> new ArrayList<>()).add(pi.packageName);
+                }
             }
             indexBuiltAtMs = now;
         }
-    }
-
-    private static String digestSha1Hex(Signature signature) {
-        try {
-            MessageDigest md = MessageDigest.getInstance("SHA-1");
-            return bytesToHex(md.digest(signature.toByteArray()));
-        } catch (NoSuchAlgorithmException e) {
-            return null;
-        }
-    }
-
-    private static String bytesToHex(byte[] bytes) {
-        StringBuilder sb = new StringBuilder(bytes.length * 2);
-        for (byte b : bytes) {
-            sb.append(String.format(Locale.ROOT, "%02x", b));
-        }
-        return sb.toString();
     }
 }

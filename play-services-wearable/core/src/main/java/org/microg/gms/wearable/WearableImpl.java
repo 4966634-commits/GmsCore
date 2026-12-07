@@ -20,6 +20,7 @@ import static android.content.Context.MODE_PRIVATE;
 
 import android.Manifest;
 import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothDevice;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -62,6 +63,7 @@ import org.microg.gms.common.Utils;
 import org.microg.gms.wearable.datalayer.PeerSignatureMatcher;
 import org.microg.gms.wearable.diag.WearDiagnostics;
 import org.microg.gms.wearable.bluetooth.BleManager;
+import org.microg.gms.wearable.bluetooth.WearableBtUuid;
 import org.microg.gms.wearable.bluetooth.BluetoothClient;
 import org.microg.gms.wearable.bluetooth.BluetoothServer;
 import org.microg.gms.wearable.network.NetworkConnectionManager;
@@ -113,6 +115,7 @@ public class WearableImpl {
     public static final int ROLE_CLIENT = 1;
     public static final int ROLE_SERVER = 2;
     private static final String TAG = "GmsWear";
+    public static final String HEYTAP_WATCH_CAPABILITY = "heytap/watch/capability";
     private static final long ASSET_FETCH_COOLDOWN_MS = 500;
     private static final int ASSET_BATCH_SIZE = 10;
     private static final long NODE_DISCONNECT_DEBOUNCE_MS = 2500;
@@ -138,6 +141,7 @@ public class WearableImpl {
     private CountDownLatch networkHandlerLock = new CountDownLatch(1);
     private HandlerThread networkHandlerThread;
     private BluetoothClient bluetoothClient;
+    private volatile String lastWearCompanionPackage;
     private BluetoothServer bluetoothServer;
     private BleManager bleManager;
     private volatile ChannelManager channelManager;
@@ -391,6 +395,70 @@ public class WearableImpl {
         ConnectionConfiguration cfg = getConfigurationByNodeId(nodeId);
         if (cfg == null) cfg = getConfigurationByPeerNodeId(nodeId);
         return cfg != null ? cfg.name : null;
+    }
+
+    public String getLastWearCompanionPackage() {
+        return lastWearCompanionPackage;
+    }
+
+    public void onCompanionWearCapabilityRequest(String capability, String companionPackage) {
+        if (!HEYTAP_WATCH_CAPABILITY.equals(capability)) return;
+        if (!isHeytapCompanionPackage(companionPackage)) return;
+        lastWearCompanionPackage = companionPackage;
+        ensureOutboundSecureRfcommToBondedWatches("heytap_watch_capability");
+    }
+
+    private static boolean isHeytapCompanionPackage(String packageName) {
+        return "com.heytap.health.international".equals(packageName)
+                || "com.heytap.health".equals(packageName);
+    }
+
+    @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
+    public void ensureOutboundSecureRfcommToBondedWatches(String reason) {
+        BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
+        if (adapter == null) return;
+        Set<BluetoothDevice> bonded = adapter.getBondedDevices();
+        if (bonded == null) return;
+        for (BluetoothDevice device : bonded) {
+            if (WearableBtUuid.isLikelyWearDevice(device)) {
+                ensureOutboundSecureRfcomm(device.getAddress(), lastWearCompanionPackage, reason);
+            }
+        }
+    }
+
+    @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
+    public void ensureOutboundSecureRfcomm(String address, String companionPackage, String reason) {
+        if (TextUtils.isEmpty(address)) return;
+        WearDiagnostics.info("rfcomm_outbound_request reason=" + reason + " address=" + address);
+        try {
+            networkHandlerLock.await();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return;
+        }
+        networkHandler.post(() -> {
+            ConnectionConfiguration config = getConfigurationByAddress(address);
+            if (config == null) {
+                String pkg = companionPackage != null ? companionPackage : context.getPackageName();
+                config = new ConnectionConfiguration(
+                        address, address, TYPE_BLUETOOTH_RFCOMM, ROLE_CLIENT, true,
+                        false, null, true, null, pkg, 0, null, false, true, null,
+                        true, null, 0, 0);
+                createConnection(config);
+            } else if (config.role != ROLE_CLIENT) {
+                WearDiagnostics.info("rfcomm_outbound_skip address=" + address
+                        + " role=" + config.role + " (need ROLE_CLIENT)");
+                return;
+            }
+            if (bluetoothClient == null) {
+                bluetoothClient = new BluetoothClient(context, WearableImpl.this);
+            }
+            if (!config.enabled) {
+                config.enabled = true;
+                updateConfiguration(config);
+            }
+            bluetoothClient.addConfig(config);
+        });
     }
 
     boolean isCurrentConnection(String nodeId, WearableConnection connection) {

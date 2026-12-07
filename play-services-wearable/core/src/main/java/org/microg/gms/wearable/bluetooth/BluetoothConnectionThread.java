@@ -20,6 +20,7 @@ import androidx.annotation.RequiresPermission;
 
 import com.google.android.gms.wearable.ConnectionConfiguration;
 
+import org.microg.gms.wearable.diag.WearDiagnostics;
 import org.microg.gms.wearable.ConnectHandshake;
 import org.microg.gms.wearable.MessageHandler;
 import org.microg.gms.wearable.TransportConnectionHandler;
@@ -40,7 +41,7 @@ import java.util.concurrent.locks.ReentrantLock;
 public class BluetoothConnectionThread extends Thread implements Closeable {
     private static final String TAG = "GmsWearBtConnThread";
 
-    private static final UUID WEAR_BT_UUID = UUID.fromString("5e8945b0-9525-11e3-a5e2-0800200c9a66");
+    private static final UUID WEAR_BT_UUID = WearableBtUuid.SERVICE;
 
     private static final long MIN_ATTEMPT_INTERVAL_MS = 3000;
     private static final long SOCKET_CONNECT_TIMEOUT_MS = 30000;
@@ -149,6 +150,8 @@ public class BluetoothConnectionThread extends Thread implements Closeable {
 
                 } catch (IOException e) {
                     Log.w(TAG, "Connection failed: " + e.getMessage());
+                    WearDiagnostics.info("rfcomm_outbound_failed address=" + config.address
+                            + " error=" + e.getMessage());
                 } catch (InterruptedException e) {
                     Log.d(TAG, "Connection interrupted");
                     if (!running.get()) break;
@@ -199,6 +202,9 @@ public class BluetoothConnectionThread extends Thread implements Closeable {
         }
 
         Log.d(TAG, "Connecting to " + config.address);
+        WearDiagnostics.info("rfcomm_outbound_connect address=" + config.address
+                + " uuid=" + WEAR_BT_UUID + " bonded=" + (btDevice.getBondState()
+                == BluetoothDevice.BOND_BONDED));
 
         socket = btDevice.createRfcommSocketToServiceRecord(WEAR_BT_UUID);
 
@@ -209,6 +215,7 @@ public class BluetoothConnectionThread extends Thread implements Closeable {
         connectSocketWithTimeout(socket);
 
         Log.d(TAG, "Socket connected to " + config.address);
+        WearDiagnostics.info("rfcomm_outbound_connected address=" + config.address);
 
         isConnected = true;
         markActivity();

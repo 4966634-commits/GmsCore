@@ -253,15 +253,26 @@ private val KNOWN_GOOGLE_PACKAGES = mapOf(
         setOf(ACCOUNT, AUTH, OWNER)
     ),
 
-    // OnePlus / OPPO OHealth (OnePlus Watch 2/3, OPPO Wear OS)
+    // OnePlus / OPPO OHealth (OnePlus Watch 2/3, OPPO Wear OS) — pre–key-rotation signing cert
     Pair(
         PackageAndCertHash("com.heytap.health.international", SHA256, "38bd2bbfa86127bd03c11195b507321358fe2ba116c54a16c713b91e39fa393e"),
+        setOf(ACCOUNT, AUTH, OWNER)
+    ),
+
+    // OHealth 5.1.x+ (APK v3 key rotation, signer CN=HeyTapTeam; verify on device if needed)
+    Pair(
+        PackageAndCertHash("com.heytap.health.international", SHA256, "a1e80e14e2dcc6571f5799f4935efb1b655ed8a27cfbedce5db64edbfefcc47a"),
         setOf(ACCOUNT, AUTH, OWNER)
     ),
 
     // Domestic China build of OHealth / HeyTap Health (verify cert on device if pairing fails)
     Pair(
         PackageAndCertHash("com.heytap.health", SHA256, "38bd2bbfa86127bd03c11195b507321358fe2ba116c54a16c713b91e39fa393e"),
+        setOf(ACCOUNT, AUTH, OWNER)
+    ),
+
+    Pair(
+        PackageAndCertHash("com.heytap.health", SHA256, "a1e80e14e2dcc6571f5799f4935efb1b655ed8a27cfbedce5db64edbfefcc47a"),
         setOf(ACCOUNT, AUTH, OWNER)
     ),
 

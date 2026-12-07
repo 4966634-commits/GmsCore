@@ -95,7 +95,7 @@ public class PackageUtils {
     @Deprecated
     @Nullable
     public static String firstSignatureDigest(@NonNull Context context, @Nullable String packageName) {
-        return firstSignatureDigest(context, packageName, false);
+        return firstSignatureDigest(context, packageName, SDK_INT >= 28);
     }
 
     /**
@@ -113,7 +113,7 @@ public class PackageUtils {
     @Deprecated
     @Nullable
     public static String firstSignatureDigest(@NonNull PackageManager packageManager, @Nullable String packageName) {
-        return firstSignatureDigest(packageManager, packageName, false);
+        return firstSignatureDigest(packageManager, packageName, SDK_INT >= 28);
     }
 
     /**
@@ -140,7 +140,7 @@ public class PackageUtils {
     @Deprecated
     @Nullable
     public static byte[] firstSignatureDigestBytes(@NonNull PackageManager packageManager, @Nullable String packageName) {
-        return firstSignatureDigestBytes(packageManager, packageName, false);
+        return firstSignatureDigestBytes(packageManager, packageName, SDK_INT >= 28);
     }
 
     /**
@@ -158,8 +158,24 @@ public class PackageUtils {
         }
         if (info == null) return null;
         if (SDK_INT >= 28 && useSigningInfo && info.signingInfo != null) {
-            if (!info.signingInfo.hasMultipleSigners()) {
-                for (Signature sig : info.signingInfo.getSigningCertificateHistory()) {
+            if (info.signingInfo.hasMultipleSigners()) {
+                for (Signature sig : info.signingInfo.getApkContentsSigners()) {
+                    byte[] digest = sha1bytes(sig.toByteArray());
+                    if (digest != null) {
+                        return digest;
+                    }
+                }
+            } else {
+                Signature[] history = info.signingInfo.getSigningCertificateHistory();
+                if (history != null) {
+                    for (Signature sig : history) {
+                        byte[] digest = sha1bytes(sig.toByteArray());
+                        if (digest != null) {
+                            return digest;
+                        }
+                    }
+                }
+                for (Signature sig : info.signingInfo.getApkContentsSigners()) {
                     byte[] digest = sha1bytes(sig.toByteArray());
                     if (digest != null) {
                         return digest;

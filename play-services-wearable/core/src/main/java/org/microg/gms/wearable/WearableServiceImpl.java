@@ -1646,6 +1646,7 @@ public class WearableServiceImpl extends IWearableService.Stub {
         Log.d(TAG, "getConnectedCapability: " + capability + ", nodeFilter=" + nodeFilter);
         postMain(callbacks, () -> {
             try {
+                wearable.onCompanionWearCapabilityRequest(capability, packageName);
                 List<NodeParcelable> nodes = new ArrayList<>();
                 Set<String> nodeIds = capabilities.getNodesForCapability(capability);
                 final Set<String> reachable = reachableNodeIds();

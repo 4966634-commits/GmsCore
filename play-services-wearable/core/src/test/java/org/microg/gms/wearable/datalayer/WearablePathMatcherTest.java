@@ -26,6 +26,14 @@ public class WearablePathMatcherTest {
                 "/snore/track"));
     }
 
+    /** Sleep as Android WearMessageClientService: wear://* pathPrefix /sleep */
+    @Test public void sleepAsAndroidMessagePrefix() {
+        assertTrue(WearablePathMatcher.pathMatches("/sleep", WearablePathMatcher.FILTER_PATTERN_PREFIX,
+                "/sleep/startTrack"));
+        assertTrue(WearablePathMatcher.pathMatches("/sleep/", WearablePathMatcher.FILTER_PATTERN_PREFIX,
+                "/sleep/startTrack"));
+    }
+
     @Test public void emptyFilterMatchesAnyPath() {
         assertTrue(WearablePathMatcher.pathMatches(null, WearablePathMatcher.FILTER_PATTERN_PREFIX, "/any"));
         assertTrue(WearablePathMatcher.pathMatches("", WearablePathMatcher.FILTER_PATTERN_PREFIX, "/any"));

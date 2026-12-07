@@ -16,12 +16,8 @@ import java.util.*
 fun PackageManager.isPlatformCertificate(cert: CertData) = getPlatformCertificates().contains(cert)
 fun PackageManager.getPlatformCertificates() = getCertificates("android")
 
-fun PackageManager.getCertificates(packageName: String): List<CertData> = try {
-    getPackageInfo(packageName, PackageManager.GET_SIGNATURES).signatures?.map { CertData(it.toByteArray()) }
-        ?: emptyList()
-} catch (e: NameNotFoundException) {
-    emptyList()
-}
+fun PackageManager.getCertificates(packageName: String): List<CertData> =
+    PackageSigningCertificates.getSigningCertificates(this, packageName)
 
 @Deprecated("It's actually a certificate", ReplaceWith("getCertificates"))
 fun PackageManager.getSignatures(packageName: String): Array<Signature> = try {

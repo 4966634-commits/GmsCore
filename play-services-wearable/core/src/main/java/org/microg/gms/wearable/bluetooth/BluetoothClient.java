@@ -14,6 +14,7 @@ import androidx.annotation.RequiresPermission;
 import com.google.android.gms.wearable.ConnectionConfiguration;
 
 import org.microg.gms.wearable.WearableImpl;
+import org.microg.gms.wearable.diag.WearDiagnostics;
 
 import java.io.Closeable;
 import java.util.HashMap;
@@ -29,6 +30,7 @@ public class BluetoothClient implements Closeable {
     private final BluetoothAdapter btAdapter;
     private final BroadcastReceiver btStateReceiver;
     private final BroadcastReceiver aclConnReceiver;
+    private final BroadcastReceiver bondStateReceiver;
 
     private final ConcurrentHashMap<String, ConnectionConfiguration> configurations = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, BluetoothConnectionThread> connections = new ConcurrentHashMap<>();
@@ -70,6 +72,21 @@ public class BluetoothClient implements Closeable {
             }
         };
 
+        this.bondStateReceiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                if (!BluetoothDevice.ACTION_BOND_STATE_CHANGED.equals(intent.getAction())) {
+                    return;
+                }
+                BluetoothDevice device = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
+                int bondState = intent.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE,
+                        BluetoothDevice.BOND_NONE);
+                if (device != null && bondState == BluetoothDevice.BOND_BONDED) {
+                    onDeviceBonded(device);
+                }
+            }
+        };
+
         this.bleDiscoverer = new BleDeviceDiscoverer(context, btAdapter);
         this.executor = Executors.newScheduledThreadPool(2);
 
@@ -77,6 +94,20 @@ public class BluetoothClient implements Closeable {
                 new IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED));
         context.registerReceiver(aclConnReceiver,
                 new IntentFilter(BluetoothDevice.ACTION_ACL_CONNECTED));
+        context.registerReceiver(bondStateReceiver,
+                new IntentFilter(BluetoothDevice.ACTION_BOND_STATE_CHANGED));
+    }
+
+    @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
+    private void onDeviceBonded(BluetoothDevice device) {
+        String address = device.getAddress();
+        if (!WearableBtUuid.isLikelyWearDevice(device)) {
+            return;
+        }
+        WearDiagnostics.info("rfcomm_bonded_watch address=" + address);
+        wearableImpl.ensureOutboundSecureRfcomm(address,
+                wearableImpl.getLastWearCompanionPackage(), "bt_bonded");
+        onAclConnected(device);
     }
 
     public void addConfig(ConnectionConfiguration config) {
@@ -282,6 +313,12 @@ public class BluetoothClient implements Closeable {
             context.unregisterReceiver(aclConnReceiver);
         } catch (Exception e) {
             Log.w(TAG, "Error unregistering aclConnectedReceiver", e);
+        }
+
+        try {
+            context.unregisterReceiver(bondStateReceiver);
+        } catch (Exception e) {
+            Log.w(TAG, "Error unregistering bondStateReceiver", e);
         }
 
         Log.d(TAG, "BluetoothClient closed");
