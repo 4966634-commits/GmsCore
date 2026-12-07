@@ -414,7 +414,55 @@ public class WearableImpl {
         ensureOutboundSecureRfcommToBondedWatches("heytap_watch_capability");
     }
 
+    /**
+     * OHealth queries {@link #HEYTAP_WATCH_CAPABILITY} before the watch has published capability
+     * data items; merge live RFCOMM peer node ids so the companion sees a reachable watch.
+     */
+    public Set<String> augmentCapabilityNodes(String capability, String companionPackage,
+            Set<String> fromDataLayer) {
+        try {
+            Set<String> nodes = new HashSet<>(
+                    fromDataLayer != null ? fromDataLayer : Collections.<String>emptySet());
+            if (!HEYTAP_WATCH_CAPABILITY.equals(capability)
+                    || !isHeytapCompanionPackage(companionPackage)) {
+                return nodes;
+            }
+            for (String peerId : new ArrayList<>(activeConnections.keySet())) {
+                if (!TextUtils.isEmpty(peerId)) {
+                    nodes.add(peerId);
+                }
+            }
+            for (ConnectionConfiguration c : getConfigurations()) {
+                if (c == null || TextUtils.isEmpty(c.peerNodeId)) continue;
+                if (!isHeytapCompanionPackage(c.packageName)
+                        && !isHeytapCompanionPackage(companionPackage)) {
+                    continue;
+                }
+                if (c.type != TYPE_BLUETOOTH_RFCOMM && c.type != 5) continue;
+                boolean live = activeConnections.containsKey(c.peerNodeId)
+                        || pendingDisconnects.containsKey(c.peerNodeId);
+                if (c.connected || live) {
+                    nodes.add(c.peerNodeId);
+                }
+            }
+            if (!nodes.isEmpty()) {
+                int layerCount = fromDataLayer != null ? fromDataLayer.size() : 0;
+                WearDiagnostics.info("heytap_capability_nodes data_layer=" + layerCount
+                        + " augmented=" + nodes.size() + " active_rfcomm="
+                        + activeConnections.size());
+            }
+            return nodes;
+        } catch (Throwable t) {
+            WearDiagnostics.logException("augmentCapabilityNodes", t);
+            return fromDataLayer != null ? new HashSet<>(fromDataLayer) : new HashSet<String>();
+        }
+    }
+
     private static boolean isHeytapCompanionPackage(String packageName) {
+        return isHeytapCompanionPackageName(packageName);
+    }
+
+    public static boolean isHeytapCompanionPackageName(String packageName) {
         return "com.heytap.health.international".equals(packageName)
                 || "com.heytap.health".equals(packageName);
     }
@@ -467,7 +515,6 @@ public class WearableImpl {
                             + e.getMessage());
                 }
             }
-            ensureInboundServerForWatch(address, lastWearCompanionPackage, reason);
             ensureOutboundSecureRfcomm(address, lastWearCompanionPackage, reason);
         }
     }
@@ -522,7 +569,10 @@ public class WearableImpl {
             return;
         }
         networkHandler.post(() -> {
-            ConnectionConfiguration config = getConfigurationByAddress(address);
+            ConnectionConfiguration config = getConfigurationByName(address);
+            if (config == null || config.role != ROLE_CLIENT) {
+                config = getConfigurationByAddressAndRole(address, ROLE_CLIENT);
+            }
             if (config == null) {
                 String pkg = companionPackage != null ? companionPackage : context.getPackageName();
                 config = new ConnectionConfiguration(
@@ -736,6 +786,21 @@ public class WearableImpl {
             if (configuration.address.equals(address)) return configuration;
         }
 
+        return null;
+    }
+
+    /** Prefer ROLE_CLIENT for the same MAC (do not confuse with {@code name=server} ROLE_SERVER). */
+    public synchronized ConnectionConfiguration getConfigurationByAddressAndRole(
+            String address, int role) {
+        if (address == null) return null;
+        if (configurations == null) {
+            configurations = configDatabase.getAllConfigurations();
+        }
+        for (ConnectionConfiguration configuration : configurations) {
+            if (configuration.role == role && address.equalsIgnoreCase(configuration.address)) {
+                return configuration;
+            }
+        }
         return null;
     }
 
@@ -1199,6 +1264,34 @@ public class WearableImpl {
         return new HashSet<>(peerTransports.keySet());
     }
 
+    /**
+     * Node metadata for capability APIs — must mark active RFCOMM peers as {@code isNearby=true}
+     * so companion apps (OHealth) treat the watch as connected for UI / watch-face flows.
+     */
+    public NodeParcelable nodeParcelableForCapability(String nodeId, String displayName) {
+        if (nodeId == null) {
+            return new NodeParcelable("", displayName != null ? displayName : "", 0, false);
+        }
+        for (NodeParcelable n : getConnectedNodesParcelableList()) {
+            if (nodeId.equals(n.getId())) {
+                return n;
+            }
+        }
+        boolean nearby = isPeerNearbyForCompanion(nodeId);
+        String name = displayName != null ? displayName : nodeId;
+        return new NodeParcelable(nodeId, name, 0, nearby);
+    }
+
+    /** OHealth / wear_companion expect {@code isNearby} or persisted {@code connected} post RFCOMM. */
+    private boolean isPeerNearbyForCompanion(String nodeId) {
+        if (nodeId == null) return false;
+        if (activeConnections.containsKey(nodeId)) return true;
+        if (pendingDisconnects.containsKey(nodeId)) return true;
+        ConnectionConfiguration cc = getConfigurationByPeerNodeId(nodeId);
+        if (cc == null) cc = getConfigurationByNodeId(nodeId);
+        return cc != null && cc.connected;
+    }
+
     public List<NodeParcelable> getConnectedNodesParcelableList() {
         List<NodeParcelable> nodes = new ArrayList<>();
         for (Node connectedNode : connectedNodes) {
@@ -1217,6 +1310,22 @@ public class WearableImpl {
                 ConnectionConfiguration cfg = getConfigurationByPeerNodeId(peerId);
                 String name = (cfg != null && cfg.name != null) ? cfg.name : peerId;
                 nodes.add(new NodeParcelable(peerId, name, 0, true));
+            }
+        }
+
+        for (ConnectionConfiguration cfg : getConfigurations()) {
+            if (cfg == null || TextUtils.isEmpty(cfg.peerNodeId) || !cfg.connected) continue;
+            boolean seen = false;
+            for (NodeParcelable n : nodes) {
+                if (cfg.peerNodeId.equals(n.getId())) {
+                    seen = true;
+                    break;
+                }
+            }
+            if (!seen) {
+                String name = cfg.name != null ? cfg.name : cfg.peerNodeId;
+                nodes.add(new NodeParcelable(cfg.peerNodeId, name, 0,
+                        isPeerNearbyForCompanion(cfg.peerNodeId)));
             }
         }
 
