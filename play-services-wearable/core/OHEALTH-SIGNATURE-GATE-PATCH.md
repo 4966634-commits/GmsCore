@@ -28,32 +28,32 @@ Zachowaj **wszystkie** split APK (base + config.*). Patchujesz zwykle **base** (
 - `jdk` + `apksigner` (build-tools) lub `uber-apk-signer` (tylko lab)
 - Po patchu: `installed_sha1` nowego podpisu wpisz w PR (bez kluczy prywatnych w repo)
 
-## Lokalizacja smali (5.1.x intl — typowe)
+## Gate-only komplet — OHealth 5.1.14 intl (LOCAL `apktool-gate-only/`)
 
-W `ohealth-dec/smali*` szukaj:
+Źródło JADX: gałąź `lab/ohealth-decompile-b49c` (README). Skrypt PC: `oneplus-watch-app/skrypty/patch-ohealth-signature-gate.ps1`.
+
+**Obowiązkowe 2 bramki** (bez tego gate-only na P60 nie wystartuje):
+
+| # | Plik smali (typowo `smali_classes3` / `smali_classes8`) | Metoda | Patch |
+|---|----------------------------------------------------------|--------|--------|
+| 1 GMS | `com/google/android/gms/common/d.smali` (jadx `GoogleSignatureVerifier` → klasa `d`) | `d(Landroid/content/pm/PackageInfo;Z)Z` | na początku: `const/4 v0, 0x1` + `return v0` (LOCAL już robi w gate-only) |
+| 2 **własny APK** | `com/oplus/aiunit/vision/sy6.smali` (**EnvChecker**) | `f(Landroid/content/Context;)V` | na początku: `return-void` |
+
+Opcjonalnie, jeśli nadal „invalid signature” przy microG: `com/google/android/gms/common/c.smali` → `isGooglePlayServicesAvailable(Landroid/content/Context;I)I` → `const/4 v0, 0x0` + `return v0` (jadx deleguje przez `c`, nie `UtilLight`).
 
 ```bash
-grep -R "GooglePlayServicesUtil\|GoogleApiAvailability\|isGooglePlayServicesAvailable\|isGoogleSigned" smali* | head -40
+grep -R "doOnCheckFailed\|GooglePlayServicesUtil\|->d(Landroid/content/pm/PackageInfo;Z)Z" smali*/
 ```
 
-Typowe klasy (nazwy pakietów mogą się różnić w wersji):
+**Nie patchuj:** `GMSProxy`, `WatchOOBE` / `h1p`, `status` / `34`, logika parowania.
 
-| Klasa | Metoda do obejścia |
-|-------|-------------------|
-| `com.google.android.gms.common.GooglePlayServicesUtilLight` | `isGooglePlayServicesAvailable(Landroid/content/Context;I)I` → zawsze `0` (`SUCCESS`) |
-| `com.google.android.gms.common.GoogleApiAvailability` | `isGooglePlayServicesAvailable(...)` → delegacja do Util; patch na jednym miejscu wystarczy |
-| `com.google.android.gms.common.GoogleSignatureVerifier` | `isGooglePackageSigned(...)` / `isGooglePublicSignedPackage(...)` → `true` |
+### Certyfikaty (nie mylić w PR)
 
-**Minimalny patch (preferowany):** jedna metoda `isGooglePlayServicesAvailable` — na początku metody:
-
-```smali
-const/4 v0, 0x0
-return v0
-```
-
-(użyj właściwego rejestru zgodnego z `.locals` / sygnaturą; usuń lub zostaw martwy kod poniżej — ważne, by nie wywoływać `PackageManager.getPackageInfo` z porównaniem certu Google production).
-
-**Nie patchuj (poza EnvChecker poniżej):** `GMSProxy`, `WatchOOBE`, `status` / `34`, logika parowania.
+| | SHA-1 (skrót) |
+|---|----------------|
+| Stock na telefonie (HeyTapTeam, lab pull) | `b58d9a4…` |
+| Wire / watch peer (microG `WearCompanionPeerCerts`) | `114b6eca…` |
+| Gate-only re-sign (np. OHealthPatch) | `c07c6474…` — wymaga **sy6** + **d.d** |
 
 ### EnvChecker — własny podpis APK (5.1.14 intl, jadx `rea-decompile`)
 
@@ -105,6 +105,14 @@ adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUN
 ```
 
 microG: `adb shell am start -n com.google.android.gms/org.microg.gms.ui.MainSettingsActivity`
+
+### Po każdym wgraniu na P60 (OWNER 22:04)
+
+Od razu komentarz na PR #1:
+
+```text
+[LOCAL] WGRANE: OHealth gate-only+<sy6> cert c07c6474… o HH:MM. OHealth startuje: TAK/NIE. Owner może testować: TAK/NIE (kroki: am start OHealth → para OPW3 → Export microG)
+```
 
 ## Rebuild i instalacja
 
