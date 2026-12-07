@@ -437,6 +437,17 @@ public class MessageHandler extends ServerMessageListener {
 
 
         if (TextUtils.isEmpty(request.targetNodeId) || request.targetNodeId.equals(wearable.getLocalNodeId())) {
+            if (android.os.Build.VERSION.SDK_INT >= 21
+                    && !Boolean.TRUE.equals(request.requiresResponse)
+                    && peerNodeId != null
+                    && path != null
+                    && WearableMediaBridge.dispatch(
+                            packageName != null ? packageName : "",
+                            request.signatureDigest != null ? request.signatureDigest : "",
+                            path, peerNodeId, getConnection(),
+                            request.rawData != null ? request.rawData.toByteArray() : null)) {
+                return;
+            }
             final int requestId = request.requestId != null ? request.requestId : 0;
             final byte[] data = request.rawData != null ? request.rawData.toByteArray() : null;
             final String source = TextUtils.isEmpty(request.sourceNodeId) ? peerNodeId : request.sourceNodeId;

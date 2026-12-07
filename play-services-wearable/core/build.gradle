@@ -14,6 +14,8 @@ dependencies {
 
     implementation project(':play-services-location')
     implementation project(':play-services-wearable')
+
+    testImplementation 'junit:junit:4.13.2'
 }
 
 android {

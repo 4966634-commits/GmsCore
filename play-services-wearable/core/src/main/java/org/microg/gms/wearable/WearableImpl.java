@@ -210,6 +210,13 @@ public class WearableImpl {
         this.assetFetcher = new AssetFetcher(nodeDatabase, networkHandler);
 
         this.wearWifiService = new WearableWifiService(context, this);
+
+        if (android.os.Build.VERSION.SDK_INT >= 21) {
+            networkHandler.post(() -> {
+                WearableMediaBridge.clearUnauthorizedState(context, WearableImpl.this);
+                WearableMediaBridge.attach(WearableImpl.this);
+            });
+        }
     }
 
     public WearableWifiService getWearWifiService() {
@@ -332,6 +339,31 @@ public class WearableImpl {
         record.seqId = record.v1SeqId;
         nodeDatabase.putRecord(record);
         return record;
+    }
+
+    void deleteBridgeData(String packageName, String signature, String path) {
+        List<DataItemRecord> records = nodeDatabase.deleteDataItems(
+                packageName, signature, getLocalNodeId(), path);
+        for (DataItemRecord record : records) {
+            if (record.deleted) syncRecordToAll(record);
+        }
+    }
+
+    boolean matchesInstalledSignature(String packageName, String signatureDigest) {
+        if (android.text.TextUtils.isEmpty(packageName) || android.text.TextUtils.isEmpty(signatureDigest)) {
+            return false;
+        }
+        try {
+            return signatureDigest.equals(org.microg.gms.common.PackageUtils.firstSignatureDigest(context, packageName));
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    boolean isCurrentConnection(String nodeId, WearableConnection connection) {
+        if (nodeId == null || connection == null) return false;
+        WearableConnection active = activeConnections.get(nodeId);
+        return active != null && active == connection;
     }
 
     public TrustedPeersService getTrustedPeersService() {
@@ -691,6 +723,10 @@ public class WearableImpl {
     }
 
     private boolean syncRecordToPeer(String nodeId, DataItemRecord record) {
+        if (android.os.Build.VERSION.SDK_INT >= 21
+                && !WearableMediaBridge.canSynchronize(context, record)) {
+            return true;
+        }
         if (migrationController.isNodeSuspended(nodeId)) {
             Log.d(TAG, "syncRecordToPeer: " + nodeId + " is suspended, deferring");
             return true;
@@ -1982,6 +2018,9 @@ public class WearableImpl {
 
     @RequiresPermission(Manifest.permission.BLUETOOTH_SCAN)
     public void stop() {
+        if (android.os.Build.VERSION.SDK_INT >= 21) {
+            WearableMediaBridge.detach(this);
+        }
         if (channelManager != null) {
             channelManager.stop();
             channelManager = null;
