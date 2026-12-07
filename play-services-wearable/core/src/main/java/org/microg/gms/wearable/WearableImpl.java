@@ -1607,6 +1607,18 @@ public class WearableImpl {
         }
     }
 
+    /**
+     * HeyTap / OHealth may report internal setup status {@code 34} on the data layer when phone
+     * OOBE is incomplete. Re-publish setup markers only — no fabricated Self-Check state.
+     */
+    public void onHeytapWatchSetupStatusHint(String peerNodeId, int statusCode, String dataPath) {
+        WearDiagnostics.info("oobe_heytap_watch_status peer=" + peerNodeId + " code=" + statusCode
+                + " path=" + dataPath);
+        if (statusCode == 34 && peerNodeId != null && !peerNodeId.isEmpty()) {
+            publishOobeSetupMarkerIfNeeded(peerNodeId);
+        }
+    }
+
     public void onPeerConnected(NodeParcelable node) {
         Log.d(TAG, "onPeerConnected: " + node);
         WearDiagnostics.peerConnected(node.getId(), node.getDisplayName());

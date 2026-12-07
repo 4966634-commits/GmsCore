@@ -791,7 +791,7 @@ public class MessageHandler extends ServerMessageListener {
         }
     }
 
-    private static void logOhealthSetupDataIfNeeded(String sourceNodeId, DataItemRecord record) {
+    private void logOhealthSetupDataIfNeeded(String sourceNodeId, DataItemRecord record) {
         if (record == null || record.dataItem == null) return;
         String path = record.dataItem.path;
         if (path == null) return;
@@ -801,18 +801,44 @@ public class MessageHandler extends ServerMessageListener {
                 && !lower.contains("status") && !lower.contains("face")) {
             return;
         }
-        int dataLen = record.dataItem.data != null ? record.dataItem.data.length : 0;
+        byte[] payload = record.dataItem.data;
+        int dataLen = payload != null ? payload.length : 0;
         String preview = "";
-        if (record.dataItem.data != null && record.dataItem.data.length > 0) {
-            int n = Math.min(24, record.dataItem.data.length);
+        if (payload != null && payload.length > 0) {
+            int n = Math.min(24, payload.length);
             StringBuilder hex = new StringBuilder(n * 2);
             for (int i = 0; i < n; i++) {
-                hex.append(String.format(java.util.Locale.ROOT, "%02x", record.dataItem.data[i]));
+                hex.append(String.format(java.util.Locale.ROOT, "%02x", payload[i]));
             }
             preview = " hex=" + hex;
         }
         WearDiagnostics.info("ohealth_data_in peer=" + sourceNodeId + " pkg=" + record.packageName
                 + " path=" + path + " bytes=" + dataLen + preview);
+        int statusHint = decodeHeytapSetupStatusPayload(payload);
+        if (statusHint >= 0 && (lower.contains("status") || lower.contains("oobe") || lower.contains("setup"))) {
+            wearable.onHeytapWatchSetupStatusHint(sourceNodeId, statusHint, path);
+        }
+    }
+
+    /** Best-effort decode for small watch-originated status blobs (incl. enum value 34). */
+    private static int decodeHeytapSetupStatusPayload(byte[] data) {
+        if (data == null || data.length == 0) return -1;
+        if (data.length == 1) {
+            return data[0] & 0xff;
+        }
+        if (data.length <= 4) {
+            int le = 0;
+            for (int i = 0; i < data.length; i++) {
+                le |= (data[i] & 0xff) << (8 * i);
+            }
+            if (le > 0 && le < 256) return le;
+        }
+        for (int i = 0; i < data.length; i++) {
+            int b = data[i] & 0xff;
+            if (b == 34) return 34;
+            if (b < 0x80 && b >= 20 && b < 120) return b;
+        }
+        return -1;
     }
 
     public void sendMessageReceived(String packageName, MessageEventParcelable messageEvent) {
