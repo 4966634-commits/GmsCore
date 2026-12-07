@@ -23,9 +23,24 @@ Context: watch rejects RFCOMM from a phone that is **not** the Wear-paired hands
 - **Cloud / Wi‑Fi relay**: partial; OOBE usually BT-only.
 - **Account / CryptAuth** (Tallis #4012): SmartDevice account copy present; full pairing token path **untested** with OHealth.
 
+## Huawei P60 + stock OHealth — GMS signature gate
+
+Stock OHealth calls `GooglePlayServicesUtil` / `GoogleApiAvailability` in **its own APK** and rejects
+`com.google.android.gms` when the installed digest is not the **Google production** certificate
+(`… signature is invalid`). WearableService never binds; UI shows **device incompatible** — this is
+**not** a Wear RFCOMM regression.
+
+| Path | When | Action |
+|------|------|--------|
+| **A — Huawei hw APK (preferred)** | EMUI / P60 lab | Install **`com.google.android.gms-252432000-hw.apk`** (`mapboxHuawei` build, includes `fake-signature` Huawei hook). microG **Self-Check → Signature spoofing**: all green; tap **Grant signature spoofing permission** for GMS if offered. Then stock OHealth 5.1.14. |
+| **B — ROM spoof** | Lineage / patched framework | Generic `FAKE_PACKAGE_SIGNATURE` ROM support (see microG docs). Same Self-Check. |
+| **C — Patched OHealth (LOCAL)** | A/B fail on EMUI | Re-signed OHealth that skips GMS signature / status-34 — **only after** documenting `installed_sha1`; regression baseline differs from `wear-known-good-1`. |
+
+GmsCore **cannot** override OHealth’s bundled client library from the GMS process; there is no server-side emulate except Huawei **`-hw`** flavor + framework hook.
+
 ## Phone prep before watch reset
 
-1. Install latest `wear-os-debug-preview` APK on P60.
+1. Install latest `wear-os-debug-preview` APK on P60 (**`-hw`** on Huawei; default `…252432000.apk` elsewhere).
 2. microG Self-Check: Bluetooth Connect/Scan, location if prompted, battery optimization off for GMS.
 3. **microG → Wear OS → Drop database** (or clear `com.google.android.gms` data) to drop stale `ConnectionConfiguration` / node IDs from the wrong watch pairing.
 4. Debug toggles for **first** OOBE attempt: **UKEY2 OFF**, **Skip peek OFF**, **Inbound listen OFF**.
