@@ -64,6 +64,7 @@ import org.microg.gms.common.PackageUtils;
 import org.microg.gms.common.RemoteListenerProxy;
 import org.microg.gms.common.Utils;
 import org.microg.gms.wearable.datalayer.PeerSignatureMatcher;
+import org.microg.gms.wearable.datalayer.WearCompanionPeerCerts;
 import org.microg.gms.wearable.diag.WearDiagnostics;
 import org.microg.gms.wearable.bluetooth.BleManager;
 import org.microg.gms.wearable.bluetooth.WearableBtUuid;
@@ -943,7 +944,9 @@ public class WearableImpl {
         }
 
         try {
-            SetDataItem item = record.toSetDataItem();
+            String wireSha1 = WearCompanionPeerCerts.wireSha1ForPeer(
+                    record.packageName, record.signatureDigest);
+            SetDataItem item = record.toSetDataItemWithWireDigest(wireSha1);
             activeConnections.get(nodeId).writeMessage(new RootMessage.Builder().setDataItem(item).build());
         } catch (Exception e) {
             Log.w(TAG, e);

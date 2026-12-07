@@ -8,6 +8,7 @@ import com.google.android.gms.wearable.ConnectionConfiguration;
 import org.microg.gms.wearable.channel.ChannelManager;
 import org.microg.gms.wearable.diag.WearDiagnostics;
 import org.microg.gms.wearable.diag.WearRootMessageLog;
+import org.microg.gms.wearable.datalayer.WearCompanionPeerCerts;
 import org.microg.gms.wearable.proto.RootMessage;
 import org.microg.gms.wearable.proto.SyncStart;
 import org.microg.gms.wearable.proto.SyncTableEntry;
@@ -340,9 +341,11 @@ public class DataTransport {
                 return false;
             }
 
+            String wireSha1 = WearCompanionPeerCerts.wireSha1ForPeer(
+                    record.packageName, record.signatureDigest);
             boolean enqueued = currWriter.enqueue(
                     new RootMessage.Builder()
-                            .setDataItem(record.toSetDataItem())
+                            .setDataItem(record.toSetDataItemWithWireDigest(wireSha1))
                             .build()
             );
 

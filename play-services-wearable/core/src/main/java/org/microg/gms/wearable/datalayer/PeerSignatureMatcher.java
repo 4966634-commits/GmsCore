@@ -15,6 +15,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.os.Build;
 import android.text.TextUtils;
+import org.microg.gms.common.PackageUtils;
 import org.microg.gms.utils.PackageSigningCertificates;
 import org.microg.gms.wearable.proto.AppKey;
 
@@ -50,6 +51,12 @@ public final class PeerSignatureMatcher {
         String digest = rawKey.signatureDigest != null ? rawKey.signatureDigest : "";
         if (matchesInstalled(rawKey.packageName, digest)) {
             return rawKey;
+        }
+        if (WearCompanionPeerCerts.isKnownWatchPeerSha1(rawKey.packageName, digest)) {
+            String installedSha1 = PackageUtils.firstSignatureDigest(context, rawKey.packageName);
+            if (!TextUtils.isEmpty(installedSha1)) {
+                return new AppKey(rawKey.packageName, installedSha1);
+            }
         }
         String alternate = findLocalPackageForSignature(digest, rawKey.packageName);
         if (alternate != null && !alternate.equals(rawKey.packageName)) {
