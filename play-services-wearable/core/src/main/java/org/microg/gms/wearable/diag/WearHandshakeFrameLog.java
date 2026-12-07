@@ -18,6 +18,17 @@ public final class WearHandshakeFrameLog {
     private WearHandshakeFrameLog() {}
 
     /** First {@link RootMessage} Connect piece: 4-byte BE length + Wire {@link MessagePiece}. */
+    public static void logConnectInbound(String address, RootMessage root) {
+        try {
+            byte[] rootBytes = RootMessage.ADAPTER.encode(root);
+            WearHandshakeDiagnostics.logInboundFrame(address, "connect_inbound_root_protobuf",
+                    rootBytes);
+        } catch (Exception e) {
+            WearDiagnostics.info("handshake_inbound_log_failed address=" + address
+                    + " err=" + e.getMessage());
+        }
+    }
+
     public static void logConnectOutbound(String address, RootMessage root) {
         try {
             byte[] rootBytes = RootMessage.ADAPTER.encode(root);

@@ -538,7 +538,7 @@ public class WearableImpl {
      * OHealth/stock GMS normally {@code putConfig} this; we auto-add if missing after bond.
      */
     @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
-    private void ensureInboundServerForWatch(String watchAddress, String companionPackage,
+    public void ensureInboundServerForWatch(String watchAddress, String companionPackage,
             String reason) {
         if (TextUtils.isEmpty(watchAddress)) return;
         ConnectionConfiguration existing = getConfigurationByName("server");
@@ -1794,6 +1794,11 @@ public class WearableImpl {
                 return;  // abort on cloud type
             case TYPE_BLUETOOTH_RFCOMM:
             case 5:
+                if (config.role == ROLE_CLIENT && !TextUtils.isEmpty(config.address)
+                        && TextUtils.isEmpty(config.peerNodeId)) {
+                    ensureInboundServerForWatch(config.address, config.packageName,
+                            "connection_enable_oobe_client");
+                }
                 handleLegacy(config, true);
                 break;
             case TYPE_NETWORK:

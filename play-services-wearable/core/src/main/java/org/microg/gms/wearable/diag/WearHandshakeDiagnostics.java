@@ -31,9 +31,15 @@ public final class WearHandshakeDiagnostics {
     /**
      * Non-blocking peek (≤100 ms); any bytes read are pushed back so Connect can be sent immediately.
      */
-    public static void quickPeekPushback(PushbackInputStream pushback, String address,
+  /** @return bytes read from peer during peek (re-pushed to stream). */
+    public static int quickPeekPushback(PushbackInputStream pushback, String address,
             String rfcommMethod) throws IOException {
-        long deadline = System.currentTimeMillis() + QUICK_PEEK_MS;
+        return quickPeekPushback(pushback, address, rfcommMethod, QUICK_PEEK_MS);
+    }
+
+    public static int quickPeekPushback(PushbackInputStream pushback, String address,
+            String rfcommMethod, int peekMs) throws IOException {
+        long deadline = System.currentTimeMillis() + Math.max(10, peekMs);
         int total = 0;
         byte[] buf = new byte[MAX_PREAMBLE_BYTES];
         while (total < MAX_PREAMBLE_BYTES && System.currentTimeMillis() < deadline) {
@@ -56,19 +62,28 @@ public final class WearHandshakeDiagnostics {
         }
         if (total == 0) {
             WearDiagnostics.info("handshake_preamble address=" + address + " rfcomm=" + rfcommMethod
-                    + " peer_sent=0 (immediate_connect)");
-            return;
+                    + " peer_sent=0 (immediate_connect) peek_ms=" + peekMs);
+            return 0;
         }
         WearDiagnostics.info("handshake_preamble address=" + address + " rfcomm=" + rfcommMethod
-                + " peer_sent=" + total + " hex=" + bytesToHex(buf, total));
+                + " peer_sent=" + total + " hex=" + bytesToHex(buf, total) + " peek_ms=" + peekMs);
+        return total;
     }
 
     public static void logOutboundFrame(String address, String kind, byte[] bytes) {
+        logFrame("handshake_outbound", address, kind, bytes);
+    }
+
+    public static void logInboundFrame(String address, String kind, byte[] bytes) {
+        logFrame("handshake_inbound", address, kind, bytes);
+    }
+
+    private static void logFrame(String prefix, String address, String kind, byte[] bytes) {
         int len = bytes == null ? 0 : bytes.length;
         int hexLen = Math.min(len, WearHandshakeFrameLog.MAX_HEX);
         String hex = bytes == null ? "" : bytesToHex(bytes, hexLen);
         String trunc = len > hexLen ? " trunc=true" : "";
-        WearDiagnostics.info("handshake_outbound address=" + address + " kind=" + kind
+        WearDiagnostics.info(prefix + " address=" + address + " kind=" + kind
                 + " bytes=" + len + " hex=" + hex + trunc);
     }
 

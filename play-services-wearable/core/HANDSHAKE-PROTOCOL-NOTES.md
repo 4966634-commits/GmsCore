@@ -9,7 +9,7 @@ Not upstream policy — compare before merge.
 |-------|-------------------|---------|
 | Payload | `RootMessage` with `connect` field (`Connect` proto in `wearable.proto`) | deadYokai #3204 / legacy microg/Wearable |
 | Framing | SHA1 digest over full `RootMessage` bytes; one or more `MessagePiece` (Wire); each piece on RFCOMM: **big-endian `int32` length** + Wire `MessagePiece` | `WearableConnection.writeMessage` |
-| Order (default peek **on**) | After RFCOMM up: **UKEY2 block first** (if toggle) → optional ≤100 ms peek (pushback) → **local `Connect` outbound** → read peer `connect` | `BluetoothWearableConnection.handshake` |
+| Order (default peek **on**) | After RFCOMM up: **UKEY2** (if toggle) → peek (≤100 ms; **≤280+180 ms** when `peerNodeId` unset / OOBE) → if `peer_sent>0`: **read peer `Connect` first**, then write local; else **local Connect** then read peer | `ConnectHandshake.perform` |
 | Peek toggle **off** | Skip peek → first outbound write at RFCOMM **t+0 ms** (`handshake_preamble … skipped=true`) | `WearDebugPreferences.skip_handshake_peek` |
 | UKEY2 toggle **on** | Before peek: **`0x08`** selector → length-prefixed **CLIENT_INIT** → then peek (unless skipped) → Connect | `WearUkey2BeforeConnect` |
 | Inbound listen (debug) | Phone **server** on WearableBt UUID 90 s; log `rfcomm_inbound_accepted` + first bytes — no handshake | `WearInboundListenDebug` (#3204 also has `BluetoothServer` ROLE_SERVER) |

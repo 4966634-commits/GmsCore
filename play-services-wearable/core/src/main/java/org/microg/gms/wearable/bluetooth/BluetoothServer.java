@@ -245,6 +245,8 @@ public class BluetoothServer implements Closeable {
             }
             serverSocket = bluetoothAdapter.listenUsingRfcommWithServiceRecord(name, WEAR_UUID);
             Log.d(TAG, "RFCOMM server socket created on UUID: " + WEAR_UUID);
+            WearDiagnostics.info("rfcomm_inbound_server_listen config=" + name + " uuid="
+                    + WEAR_UUID + " watch_address=" + config.address);
 
         }
 

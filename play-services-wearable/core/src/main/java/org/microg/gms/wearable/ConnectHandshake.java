@@ -46,7 +46,54 @@ public class ConnectHandshake {
 
     public static Connect perform(WearableConnection connection, LocalIdentity local)
             throws IOException {
+        return perform(connection, local, 0);
+    }
+
+    /**
+     * @param peerPreambleBytes bytes already queued from peer before Connect (from RFCOMM peek).
+     *                          If &gt; 0, read peer {@code Connect} before writing local (OPW3 OOBE).
+     */
+    public static Connect perform(WearableConnection connection, LocalIdentity local,
+            int peerPreambleBytes) throws IOException {
         String address = connection.getRemoteAddress();
+        final boolean peerFirst = peerPreambleBytes > 0;
+        if (peerFirst) {
+            WearHandshakeDiagnostics.stage(address, "peer_first_connect",
+                    "preamble_bytes=" + peerPreambleBytes + " local_node=" + local.nodeId);
+            long readStart = System.currentTimeMillis();
+            try {
+                Connect peer = readAndValidatePeerConnect(connection, local);
+                writeLocalConnect(connection, local, address);
+                return peer;
+            } catch (IOException e) {
+                long elapsed = System.currentTimeMillis() - readStart;
+                connection.logInboundBytesBeforeFailure(address, "peer_first_read");
+                WearRfcommTiming.logSocketEnd(address, "peer_first_read",
+                        "read_elapsed_ms=" + elapsed + " err=" + e.getMessage());
+                WearHandshakeDiagnostics.stage(address, "failed",
+                        "during_peer_first_read elapsed_ms=" + elapsed + " err=" + e.getMessage());
+                throw e;
+            }
+        }
+        writeLocalConnect(connection, local, address);
+
+        WearHandshakeDiagnostics.stage(address, "read_peer_connect", null);
+        long readStart = System.currentTimeMillis();
+        try {
+            return readAndValidatePeerConnect(connection, local);
+        } catch (IOException e) {
+            long elapsed = System.currentTimeMillis() - readStart;
+            connection.logInboundBytesBeforeFailure(address, "read_peer_connect");
+            WearRfcommTiming.logSocketEnd(address, "read_peer_connect",
+                    "read_elapsed_ms=" + elapsed + " err=" + e.getMessage());
+            WearHandshakeDiagnostics.stage(address, "failed",
+                    "during_read_peer_connect elapsed_ms=" + elapsed + " err=" + e.getMessage());
+            throw e;
+        }
+    }
+
+    private static void writeLocalConnect(WearableConnection connection, LocalIdentity local,
+            String address) throws IOException {
         WearHandshakeDiagnostics.stage(address, "write_local_connect",
                 "local_node=" + local.nodeId + " peer_version=" + PEER_VERSION);
         try {
@@ -60,20 +107,6 @@ public class ConnectHandshake {
                     "err=" + e.getMessage());
             WearHandshakeDiagnostics.stage(address, "failed",
                     "during_write_local_connect err=" + e.getMessage());
-            throw e;
-        }
-
-        WearHandshakeDiagnostics.stage(address, "read_peer_connect", null);
-        long readStart = System.currentTimeMillis();
-        try {
-            return readAndValidatePeerConnect(connection, local);
-        } catch (IOException e) {
-            long elapsed = System.currentTimeMillis() - readStart;
-            connection.logInboundBytesBeforeFailure(address, "read_peer_connect");
-            WearRfcommTiming.logSocketEnd(address, "read_peer_connect",
-                    "read_elapsed_ms=" + elapsed + " err=" + e.getMessage());
-            WearHandshakeDiagnostics.stage(address, "failed",
-                    "during_read_peer_connect elapsed_ms=" + elapsed + " err=" + e.getMessage());
             throw e;
         }
     }
@@ -144,6 +177,7 @@ public class ConnectHandshake {
         }
 
         Connect peer = incoming.connect;
+        WearHandshakeFrameLog.logConnectInbound(connection.getRemoteAddress(), incoming);
 
         if (peer.id == null || peer.id.isEmpty()) {
             throw new IOException("Peer sent an empty node id in Connect message");

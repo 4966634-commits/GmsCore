@@ -19,6 +19,11 @@
 
 ```text
 gms_build_git_sha
+rfcomm_inbound_server_listen
+handshake_preamble
+peer_first_connect
+handshake_stage
+rfcomm_socket_eof
 wearable_service_active
 rfcomm_outbound_connected
 oobe_setup_sync_marker

@@ -14,6 +14,7 @@ import android.os.Build;
 import android.os.PowerManager;
 import android.os.SystemClock;
 import android.provider.Settings;
+import android.text.TextUtils;
 import android.util.Log;
 
 import androidx.annotation.RequiresPermission;
@@ -216,15 +217,18 @@ public class BluetoothConnectionThread extends Thread implements Closeable {
         }
 
         Log.d(TAG, "Connecting to " + config.address);
-        WearDiagnostics.info("rfcomm_outbound_connect address=" + config.address
-                + " uuid=" + WEAR_BT_UUID + " bonded=" + (btDevice.getBondState()
-                == BluetoothDevice.BOND_BONDED));
 
         if (btAdapter.isDiscovering()) {
             btAdapter.cancelDiscovery();
         }
 
         boolean secureFirst = !WearRfcommReconnectPrefs.preferInsecureOpenFirst(config.address);
+        WearDiagnostics.info("rfcomm_outbound_connect address=" + config.address
+                + " uuid=" + WEAR_BT_UUID + " role=" + config.role + " type=" + config.type
+                + " peerNodeId=" + config.peerNodeId + " nodeId=" + config.nodeId
+                + " dataItemSync=" + config.dataItemSyncEnabled + " bonded="
+                + (btDevice.getBondState() == BluetoothDevice.BOND_BONDED)
+                + " secure_first=" + secureFirst);
         WearBluetoothRfcomm.OpenResult open = WearBluetoothRfcomm.open(btDevice, WEAR_BT_UUID, secureFirst);
         socket = open.socket;
         connectSocketWithTimeout(socket);
@@ -248,8 +252,10 @@ public class BluetoothConnectionThread extends Thread implements Closeable {
                 config.migrating ? wearableImpl.getClockworkNodePreferences().getPeerNodeId() : null
         );
 
-        BluetoothWearableConnection btConn =
-                new BluetoothWearableConnection(socket, local, WearableConnection.NOOP, open.method);
+        boolean oobeUnprovisioned = TextUtils.isEmpty(config.peerNodeId)
+                && TextUtils.isEmpty(config.nodeId);
+        BluetoothWearableConnection btConn = new BluetoothWearableConnection(socket, local,
+                WearableConnection.NOOP, open.method, oobeUnprovisioned);
 
         wearableConnection = btConn;
 
