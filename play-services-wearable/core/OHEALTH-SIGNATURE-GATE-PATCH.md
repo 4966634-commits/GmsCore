@@ -1,6 +1,9 @@
 # OHealth — patch tylko bramki podpisu GMS (Path C, P60)
 
-**Zakres:** wyłącznie sprawdzenia `GooglePlayServicesUtil` / `GoogleApiAvailability` w APK **OHealth** (`com.heytap.health.international`).  
+**Zakres (Path C):**
+1. **GMS gate:** `GooglePlayServicesUtil` / `GoogleApiAvailability` — microG nie jest „Google production”.
+2. **Własny podpis APK (EnvChecker):** po re-sign stock OHealth **wyłącza się cicho** (~1–2 s, iAware CrashClean) jeśli nie ma patcha — patrz sekcja **EnvChecker** poniżej. To nadal **bramka podpisu**, nie zmiana Wear/OOBE.
+
 **Zakazane:** patch na `status=34`, OOBE, `WatchOOBEOperator`, ignorowanie komunikatów zegarka — to naprawia **microG** (#2843), nie companion.
 
 **Efekt:** OHealth nie odrzuca microG po „invalid signature”; **Self-Check microG nadal może być czerwony** (spoof OS) — patrz `P60-SELF-CHECK-LOCAL.md`.
@@ -50,7 +53,48 @@ return v0
 
 (użyj właściwego rejestru zgodnego z `.locals` / sygnaturą; usuń lub zostaw martwy kod poniżej — ważne, by nie wywoływać `PackageManager.getPackageInfo` z porównaniem certu Google production).
 
-**Nie patchuj:** klas `oplus` / `heytap` / `watch` / `GMSProxy` / `WatchOOBE` / `status` / `34` — to regresja diagnostyki.
+**Nie patchuj (poza EnvChecker poniżej):** `GMSProxy`, `WatchOOBE`, `status` / `34`, logika parowania.
+
+### EnvChecker — własny podpis APK (5.1.14 intl, jadx `rea-decompile`)
+
+| | |
+|---|---|
+| **Klasa** | `com.oplus.aiunit.vision.sy6` (log **EnvChecker**) |
+| **Wywołanie** | `uy6.a(context, …)` → `sy6.e()` zawsze woła `f(context)` **przed** odszyfrowaniem stringów z `BuildConfig` |
+| **Mechanizm** | `PackageManager.getPackageInfo(own, signing flags)` → SHA1 certów vs oczekiwane `tg0.j/k/l` (`appSignature*`) |
+| **API 33+ (P60)** | Wymaga **2** wpisów w `signingInfo.getSigningCertificateHistory()` + dopasowanie hashy; pojedynczy cert po `apksigner` → log `sig count` → **`c0f.k("doOnCheckFailed")`** → `Process.killProcess` (często **bez** Java stack w logcat) |
+| **Stock SHA-1** | `114b6eca21dd7cacb60148032ebbefc04ff55769` — poprzedni patch 114b6eca zwykle omijał **EnvChecker**, nie tylko GMS |
+
+**Plik smali** (dex `classes8.dex` u Ciebie może być `smali_classes8/`):
+
+`smali_classes8/com/oplus/aiunit/vision/sy6.smali`  
+(lub `grep -R "EnvChecker" smali*` / `doOnCheckFailed` / `class.*sy6`)
+
+**Patch A (preferowany):** wyłącz weryfikację — na początku metody `f`:
+
+```smali
+.method private final f(Landroid/content/Context;)V
+    .locals ...   # zostaw jak w oryginale
+    return-void
+```
+
+**Patch B (pasek bezpieczeństwa):** opróżnij `b()` (kill), jeśli coś jeszcze woła `doOnCheckFailed`:
+
+```smali
+.method private final b()V
+    .locals 0
+    return-void
+.end method
+```
+
+**Diagnoza przed rebuildem** (jeśli apka jeszcze „mruga”):
+
+```bash
+adb logcat -v time -s EnvChecker:V ProcessUtils:V ResChecker:I *:S
+# Oczekiwane tuż przed śmiercią: "doOnCheckFailed..." / "killSelfProcess, reason=doOnCheckFailed"
+```
+
+Po instalacji gate-only: `pm clear com.heytap.health.international` lub force-stop jeśli iAware zostawił śmieci po CrashClean.
 
 ## Rebuild i instalacja
 
