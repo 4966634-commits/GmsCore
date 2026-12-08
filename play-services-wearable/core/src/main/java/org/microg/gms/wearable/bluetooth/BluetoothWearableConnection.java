@@ -96,10 +96,12 @@ public class BluetoothWearableConnection extends WearableConnection {
     public boolean handshake(Context context) {
         Log.d(TAG, "Starting handshake, local node ID: " + localNodeId);
         String address = socket.getRemoteDevice().getAddress();
+        int peerPreambleBytes = 0;
         try {
             // UKEY2 before peek (see HANDSHAKE-PROTOCOL-NOTES.md) so peek cannot delay first byte.
             if (context != null) {
-                WearUkey2BeforeConnect.runIfEnabled(context, address, is, os);
+                WearUkey2BeforeConnect.runIfEnabled(context, address, pushback, os,
+                        rfcommOpenMethod);
             }
             boolean skipPeek = context != null
                     && WearDebugPreferences.isSkipHandshakePeek(context);
@@ -107,7 +109,10 @@ public class BluetoothWearableConnection extends WearableConnection {
                 WearDiagnostics.info("handshake_preamble address=" + address + " rfcomm="
                         + rfcommOpenMethod + " skipped=true (immediate_write)");
             } else {
-                WearHandshakeDiagnostics.quickPeekPushback(pushback, address, rfcommOpenMethod);
+                int peekMs = rfcommOpenMethod != null && rfcommOpenMethod.contains("secure")
+                        ? 300 : WearHandshakeDiagnostics.defaultQuickPeekMs();
+                peerPreambleBytes = WearHandshakeDiagnostics.quickPeekPushback(pushback, address,
+                        rfcommOpenMethod, peekMs);
             }
         } catch (IOException e) {
             WearRfcommTiming.logSocketEnd(address, "prep_failed",
@@ -135,7 +140,14 @@ public class BluetoothWearableConnection extends WearableConnection {
         watchdogHandler.postDelayed(timeoutWatchdog, HANDSHAKE_TIMEOUT_MS);
 
         try {
-            Connect peer = ConnectHandshake.perform(this, localIdentity);
+            boolean peerFirst = peerPreambleBytes > 0;
+            Connect peer = peerFirst
+                    ? ConnectHandshake.performPeerFirst(this, localIdentity)
+                    : ConnectHandshake.perform(this, localIdentity);
+            if (peerFirst) {
+                WearDiagnostics.info("handshake_order address=" + address + " mode=peer_first"
+                        + " preamble_bytes=" + peerPreambleBytes + " rfcomm=" + rfcommOpenMethod);
+            }
 
             if (timedOut.get()) {
                 return false;

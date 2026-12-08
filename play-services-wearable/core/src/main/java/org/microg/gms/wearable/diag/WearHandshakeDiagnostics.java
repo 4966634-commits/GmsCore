@@ -14,9 +14,13 @@ import java.util.Locale;
 /** Logs RFCOMM handshake stages for Wear hardware sessions. */
 public final class WearHandshakeDiagnostics {
     private static final int QUICK_PEEK_MS = 100;
-    private static final int MAX_PREAMBLE_BYTES = 32;
+    private static final int MAX_PREAMBLE_BYTES = 128;
 
     private WearHandshakeDiagnostics() {}
+
+    public static int defaultQuickPeekMs() {
+        return QUICK_PEEK_MS;
+    }
 
     public static String bytesToHex(byte[] data, int length) {
         if (data == null || length <= 0) return "";
@@ -31,9 +35,17 @@ public final class WearHandshakeDiagnostics {
     /**
      * Non-blocking peek (≤100 ms); any bytes read are pushed back so Connect can be sent immediately.
      */
-    public static void quickPeekPushback(PushbackInputStream pushback, String address,
+    /**
+     * @return bytes peeked from peer (pushed back); 0 if peer sent nothing in the peek window.
+     */
+    public static int quickPeekPushback(PushbackInputStream pushback, String address,
             String rfcommMethod) throws IOException {
-        long deadline = System.currentTimeMillis() + QUICK_PEEK_MS;
+        return quickPeekPushback(pushback, address, rfcommMethod, QUICK_PEEK_MS);
+    }
+
+    public static int quickPeekPushback(PushbackInputStream pushback, String address,
+            String rfcommMethod, int peekMs) throws IOException {
+        long deadline = System.currentTimeMillis() + Math.max(50, peekMs);
         int total = 0;
         byte[] buf = new byte[MAX_PREAMBLE_BYTES];
         while (total < MAX_PREAMBLE_BYTES && System.currentTimeMillis() < deadline) {
@@ -57,10 +69,11 @@ public final class WearHandshakeDiagnostics {
         if (total == 0) {
             WearDiagnostics.info("handshake_preamble address=" + address + " rfcomm=" + rfcommMethod
                     + " peer_sent=0 (immediate_connect)");
-            return;
+            return 0;
         }
         WearDiagnostics.info("handshake_preamble address=" + address + " rfcomm=" + rfcommMethod
                 + " peer_sent=" + total + " hex=" + bytesToHex(buf, total));
+        return total;
     }
 
     public static void logOutboundFrame(String address, String kind, byte[] bytes) {

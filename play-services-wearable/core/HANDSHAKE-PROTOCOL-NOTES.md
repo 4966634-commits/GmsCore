@@ -12,6 +12,7 @@ Not upstream policy — compare before merge.
 | Order (default peek **on**) | After RFCOMM up: **UKEY2 block first** (if toggle) → optional ≤100 ms peek (pushback) → **local `Connect` outbound** → read peer `connect` | `BluetoothWearableConnection.handshake` |
 | Peek toggle **off** | Skip peek → first outbound write at RFCOMM **t+0 ms** (`handshake_preamble … skipped=true`) | `WearDebugPreferences.skip_handshake_peek` |
 | UKEY2 toggle **on** | Before peek: **`0x08`** selector → length-prefixed **CLIENT_INIT** → then peek (unless skipped) → Connect | `WearUkey2BeforeConnect` |
+| UKEY2 on bonded SDP | **Skipped** (`ukey2_skipped reason=bonded_wear_rfcomm`) — matches stock GMS; experimental UKEY2 only on non-SDP RFCOMM debug paths | `WearUkey2BeforeConnect.shouldSkipForRfcommMethod` |
 | Inbound listen (debug) | Phone **server** on WearableBt UUID 90 s; log `rfcomm_inbound_accepted` + first bytes — no handshake | `WearInboundListenDebug` (#3204 also has `BluetoothServer` ROLE_SERVER) |
 
 **Tallis #4012** (`wear-bluetooth`): documents companion-side CryptAuth / UKEY2 protos and SmartDevice account glue we vend from `play-services-core-proto`; it does **not** replace deadYokai’s `ConnectHandshake` — our baseline Connect order matches **#3204**.

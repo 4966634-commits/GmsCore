@@ -15,6 +15,12 @@ Wear UUID is **not** in watch SDP — only in phone Companion/SDK config.
 
 First BT client connect often fails **already opened**; **retry ~1.1s** succeeds (not a hard failure).
 
+## Handshake (P60 2026-12-08 failure)
+
+- **Do not** run UKEY2 on `secure_sdp` bonded Wear RFCOMM — stock GMS uses BT auth/encryption; watch answers with **Wear Connect** (device name in protobuf), not UKEY2.
+- Debug toggle UKEY2 must **push back** any polled bytes that are not UKEY2 (otherwise Connect payload is consumed → Broken pipe).
+- If peek shows `peer_sent>0`, use **peer-first** Connect (read peer, then write local).
+
 ## microG implementation (this branch)
 
 - `ensureInboundServerForWatch` on `api_putConfig` (CLIENT OOBE + SERVER).

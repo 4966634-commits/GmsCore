@@ -44,6 +44,47 @@ public class ConnectHandshake {
         }
     }
 
+    /**
+     * OPW3 / OHealth: watch may send {@code Connect} first on outbound RFCOMM (after WearProxy).
+     */
+    public static Connect performPeerFirst(WearableConnection connection, LocalIdentity local)
+            throws IOException {
+        String address = connection.getRemoteAddress();
+        WearHandshakeDiagnostics.stage(address, "read_peer_connect", "order=peer_first");
+        long readStart = System.currentTimeMillis();
+        Connect peer;
+        try {
+            peer = readAndValidatePeerConnect(connection, local);
+        } catch (IOException e) {
+            long elapsed = System.currentTimeMillis() - readStart;
+            connection.logInboundBytesBeforeFailure(address, "read_peer_connect");
+            WearRfcommTiming.logSocketEnd(address, "read_peer_connect",
+                    "order=peer_first read_elapsed_ms=" + elapsed + " err=" + e.getMessage());
+            WearHandshakeDiagnostics.stage(address, "failed",
+                    "during_read_peer_connect order=peer_first elapsed_ms=" + elapsed
+                            + " err=" + e.getMessage());
+            throw e;
+        }
+
+        WearHandshakeDiagnostics.stage(address, "write_local_connect",
+                "order=peer_first local_node=" + local.nodeId + " peer_version=" + PEER_VERSION);
+        try {
+            RootMessage root = new RootMessage.Builder().connect(build(local)).build();
+            WearHandshakeFrameLog.logConnectOutbound(address, root);
+            connection.writeMessage(root);
+        } catch (IOException e) {
+            connection.logInboundBytesBeforeFailure(address, "write_local_connect");
+            WearRfcommTiming.logSocketEnd(address, "write_local_connect",
+                    "order=peer_first err=" + e.getMessage());
+            WearHandshakeDiagnostics.stage(address, "failed",
+                    "during_write_local_connect order=peer_first err=" + e.getMessage());
+            throw e;
+        }
+        WearHandshakeDiagnostics.stage(address, "complete",
+                "order=peer_first peer_node=" + peer.id);
+        return peer;
+    }
+
     public static Connect perform(WearableConnection connection, LocalIdentity local)
             throws IOException {
         String address = connection.getRemoteAddress();
