@@ -28,13 +28,8 @@ public class OnChannelDataAckTask extends ChannelTask {
         Log.d(TAG, "onChannelDataAckReceived: channelId=" + header.channelId +
                 ", from=" + sourceNodeId);
 
-        ChannelStateMachine channel = channelManager.channelTable.get(
-                sourceNodeId,
-                header.channelId,
-                // If we receive and ack, the message does not come from the operator,
-                // but we have that stored with operator set to true (and vice versa)
-                !header.fromChannelOperator
-        );
+        ChannelStateMachine channel = channelManager.resolveChannelForPeerData(
+                sourceNodeId, header.channelId, header.fromChannelOperator);
 
         if (channel == null) {
             Log.w(TAG, "Received ACK for unknown channel: " + header.channelId +

@@ -6,6 +6,7 @@ import com.google.android.gms.wearable.Channel;
 import com.google.android.gms.wearable.ConnectionConfiguration;
 
 import org.microg.gms.wearable.channel.ChannelManager;
+import org.microg.gms.wearable.OobeSetupChannelGuard;
 import org.microg.gms.wearable.diag.WearDiagnostics;
 import org.microg.gms.wearable.diag.WearRootMessageLog;
 import org.microg.gms.wearable.datalayer.WearCompanionPeerCerts;
@@ -267,6 +268,7 @@ public class DataTransport {
         Set<String> activePeers = wearable.getConnectedPeerNodeIds();
         Log.d(TAG, "runSync start: peer=" + peerNodeId
                 + " activePeers=" + activePeers.size());
+        waitWhileSetupChannelBlocksBulkSync();
         try {
             Map<String, Long> localSeqIds = wearable.getNodeDatabase().getAllCurrentSeqIds();
             int synced = 0;
@@ -299,7 +301,14 @@ public class DataTransport {
                     continue;
                 }
 
-                if (hasActiveChannelForPeer()) {
+                if (hasActiveSetupChannelForPeer()) {
+                    try {
+                        Thread.sleep(150);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        return;
+                    }
+                } else if (hasActiveChannelForPeer()) {
                     try {
                         Thread.sleep(20);
                     } catch (InterruptedException e) {
@@ -321,6 +330,34 @@ public class DataTransport {
             initialSyncFinished.set(true);
             Log.d(TAG, "runSync done: peer=" + peerNodeId);
         }
+    }
+
+    private void waitWhileSetupChannelBlocksBulkSync() {
+        OobeSetupChannelGuard guard = OobeSetupChannelGuard.get();
+        int waitedMs = 0;
+        final int stepMs = 2_000;
+        final int maxWaitMs = 90_000;
+        while (guard.shouldDeferBulkTraffic(peerNodeId) && waitedMs < maxWaitMs) {
+            if (Thread.currentThread().isInterrupted()) {
+                return;
+            }
+            try {
+                Thread.sleep(stepMs);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+            waitedMs += stepMs;
+        }
+        if (waitedMs > 0) {
+            Log.d(TAG, "runSync: deferred " + waitedMs + "ms for setup channel peer=" + peerNodeId);
+        }
+    }
+
+    private boolean hasActiveSetupChannelForPeer() {
+        ChannelManager cm = wearable.getChannelManager();
+        if (cm == null) return false;
+        return cm.hasActiveSetupChannelForNode(peerNodeId);
     }
 
     private boolean hasActiveChannelForPeer() {

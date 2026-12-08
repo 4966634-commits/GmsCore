@@ -11,8 +11,10 @@ import com.google.android.gms.wearable.internal.GetChannelInputStreamResponse;
 import com.google.android.gms.wearable.internal.GetChannelOutputStreamResponse;
 import com.google.android.gms.wearable.internal.IWearableCallbacks;
 
+import org.microg.gms.wearable.OobeSetupChannelGuard;
 import org.microg.gms.wearable.WearableConnection;
 import org.microg.gms.wearable.WearableImpl;
+import org.microg.gms.wearable.diag.WearDiagnostics;
 import org.microg.gms.wearable.proto.AppKey;
 import org.microg.gms.wearable.proto.ChannelControlRequest;
 import org.microg.gms.wearable.proto.ChannelDataAckRequest;
@@ -213,6 +215,53 @@ public class ChannelManager {
     }
 
 
+    public boolean hasActiveSetupChannelForNode(String nodeId) {
+        if (nodeId == null) return false;
+        if (!OobeSetupChannelGuard.get().isSetupChannelActive(nodeId)) return false;
+        for (ChannelStateMachine c : channelTable.values()) {
+            if (!nodeId.equals(c.token.nodeId)) continue;
+            if (OobeSetupChannelGuard.isSetupChannelPath(c.channelPath)
+                    && c.connectionState != ChannelStateMachine.CONNECTION_STATE_CLOSED) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+  /**
+   * Resolve inbound channel data/ack to a local {@link ChannelStateMachine}, tolerant of
+   * {@code fromChannelOperator} mismatches (watch vs phone polarity).
+   */
+    public ChannelStateMachine resolveChannelForPeerData(String sourceNodeId,
+                                                         long channelId,
+                                                         Boolean fromChannelOperator) {
+        boolean operator = fromChannelOperator != null && fromChannelOperator;
+        ChannelStateMachine channel = channelTable.get(sourceNodeId, channelId, !operator);
+        if (channel == null) {
+            channel = channelTable.get(sourceNodeId, channelId, operator);
+        }
+        if (channel == null) {
+            channel = channelTable.getByNodeAndId(sourceNodeId, channelId);
+        }
+        if (channel == null) {
+            WearDiagnostics.info("oobe_channel_data_unknown peer=" + sourceNodeId
+                    + " channelId=" + channelId + " fromOperator=" + fromChannelOperator);
+        }
+        return channel;
+    }
+
+    void notifySetupChannelLifecycle(ChannelStateMachine channel, boolean open) {
+        if (channel == null || !OobeSetupChannelGuard.isSetupChannelPath(channel.channelPath)) return;
+        String peer = channel.token.nodeId;
+        if (open) {
+            OobeSetupChannelGuard.get().markSetupChannelOpen(peer);
+            WearDiagnostics.info("oobe_setup_channel_open peer=" + peer);
+        } else {
+            OobeSetupChannelGuard.get().markSetupChannelClosed(peer);
+            WearDiagnostics.info("oobe_setup_channel_closed peer=" + peer);
+        }
+    }
+
     public boolean hasActiveChannelForNode(String nodeId) {
         for (ChannelStateMachine c : channelTable.values()) {
             if (c.token.nodeId.equals(nodeId)
@@ -338,6 +387,10 @@ public class ChannelManager {
                 () -> onOpenTimeout(token), OPEN_TIMEOUT_MS, "Open channel");
 
         channel.sendOpenRequest();
+        if (OobeSetupChannelGuard.isSetupChannelPath(path)) {
+            OobeSetupChannelGuard.get().markSetupChannelOpen(nodeId);
+            WearDiagnostics.info("oobe_setup_channel_open peer=" + nodeId + " phase=open_sent");
+        }
     }
 
     public void onNodeDisconnected(final String nodeId) {
@@ -456,6 +509,7 @@ public class ChannelManager {
             channel.sendCloseRequest(errorCode);
             channel.forceClose();
         } finally {
+            notifySetupChannelLifecycle(channel, false);
             channelTable.remove(channel.token);
         }
     }

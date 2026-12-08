@@ -2,6 +2,8 @@ package org.microg.gms.wearable.channel;
 
 import android.util.Log;
 
+import org.microg.gms.wearable.OobeSetupChannelGuard;
+import org.microg.gms.wearable.diag.WearDiagnostics;
 import org.microg.gms.wearable.proto.ChannelDataHeader;
 import org.microg.gms.wearable.proto.ChannelDataRequest;
 
@@ -28,11 +30,12 @@ public class OnChannelDataTask extends ChannelTask {
         }
 
         ChannelDataHeader header = dataRequest.header;
-        Log.d(TAG, "onChannelDataReceived: channelId=" + header.channelId +
-                ", size=" + (dataRequest.payload != null ? dataRequest.payload.size() : 0));
+        int payloadSize = dataRequest.payload != null ? dataRequest.payload.size() : 0;
+        Log.d(TAG, "onChannelDataReceived: channelId=" + header.channelId
+                + ", size=" + payloadSize);
 
-        ChannelStateMachine channel = channelManager.channelTable.get(
-                sourceNodeId, header.channelId, !header.fromChannelOperator);
+        ChannelStateMachine channel = channelManager.resolveChannelForPeerData(
+                sourceNodeId, header.channelId, header.fromChannelOperator);
 
         if (channel == null) {
             Log.w(TAG, "Received data for unknown channel: " + header.channelId);
@@ -40,6 +43,11 @@ public class OnChannelDataTask extends ChannelTask {
         }
 
         setChannel(channel);
+
+        if (OobeSetupChannelGuard.isSetupChannelPath(channel.channelPath)) {
+            WearDiagnostics.info("oobe_setup_channel_data_in peer=" + sourceNodeId
+                    + " bytes=" + payloadSize + " final=" + dataRequest.finalMessage);
+        }
 
         byte[] data = dataRequest.payload != null ?
                 dataRequest.payload.toByteArray() : new byte[0];

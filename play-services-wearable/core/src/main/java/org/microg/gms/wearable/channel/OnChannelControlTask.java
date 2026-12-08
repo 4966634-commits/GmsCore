@@ -146,6 +146,8 @@ public class OnChannelControlTask extends ChannelTask {
             }
         }
 
+        channelManager.notifySetupChannelLifecycle(channel, true);
+
         Log.d(TAG, "Channel opened successfully: " + channel);
     }
 
@@ -311,6 +313,7 @@ public class OnChannelControlTask extends ChannelTask {
         try {
             channel.onChannelOpenAckReceived();
             Log.d(TAG, "Channel established: " + channel);
+            channelManager.notifySetupChannelLifecycle(channel, true);
 
             scheduleHealthCheck(channel);
 

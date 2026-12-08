@@ -722,6 +722,7 @@ public class WearableImpl {
                 + " digest=" + record.signatureDigest);
         oobeDataSyncGate.markOemSetupReady(record.packageName, record.source);
         oobeDataSyncGate.completePendingAwaits(record.source, true);
+        publishOobePhoneLayerReadyIfNeeded(record.source);
         final DataItemRecord snapshot = record;
         Handler main = new Handler(Looper.getMainLooper());
         Runnable announce = () -> dispatchOemSetupDataChanged(snapshot);
@@ -1260,13 +1261,14 @@ public class WearableImpl {
 
         Handler h = networkHandler;
         if (h != null && h.getLooper().getThread().isAlive()) {
+            long assetDelayMs = OobeSetupChannelGuard.get().assetFetchInitialDelayMs(connect.id);
             h.postDelayed(() -> {
                 if (activeConnections.containsKey(connect.id)) {
                     fetchMissingAssets(connect.id);
                 } else {
                     Log.d(TAG, "Connection closed before asset fetch could start");
                 }
-            }, ASSET_FETCH_INITIAL_DELAY_MS);
+            }, assetDelayMs);
         } else {
             Log.w(TAG, "networkHandler is dead, skipping asset fetch scheduling for " + connect.id);
         }
@@ -1580,7 +1582,33 @@ public class WearableImpl {
      */
     public void prepareDataLayerForOobeFirstPair(String peerNodeId) {
         int rows = nodeDatabase.clearAllDataItems();
+        OobeSetupChannelGuard.get().noteOobePeer(peerNodeId);
         WearDiagnostics.info("oobe_data_layer_clear peer=" + peerNodeId + " rows=" + rows);
+    }
+
+    /**
+     * After watch {@code /setup/oem_setup_info}, stock phone may publish a local latch so Wear OS
+     * setup can advance the {@code /setup/channel} state machine.
+     */
+    private void publishOobePhoneLayerReadyIfNeeded(String peerNodeId) {
+        if (peerNodeId == null || peerNodeId.isEmpty()) return;
+        try {
+            String localNodeId = getLocalNodeId();
+            String gmsSignature = "38918a453d07199354f8b19af05ec6562ced5788";
+            DataItemInternal marker = new DataItemInternal(localNodeId,
+                    "/setup/phone_layer_ready/" + peerNodeId);
+            marker.data = new byte[]{1};
+            DataItemRecord markerRecord = putDataItem(
+                    "com.google.android.gms", gmsSignature, localNodeId, marker);
+            DataTransport dt = peerTransports.get(peerNodeId);
+            if (dt != null) {
+                dt.sendDataItem(markerRecord);
+            }
+            WearDiagnostics.info("oobe_phone_layer_ready peer=" + peerNodeId);
+        } catch (Exception e) {
+            WearDiagnostics.info("oobe_phone_layer_ready_failed peer=" + peerNodeId
+                    + " err=" + e.getMessage());
+        }
     }
 
     private void publishOobeSetupMarkerIfNeeded(String peerNodeId) {
