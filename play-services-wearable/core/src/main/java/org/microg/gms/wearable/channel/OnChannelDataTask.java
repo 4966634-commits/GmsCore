@@ -44,14 +44,15 @@ public class OnChannelDataTask extends ChannelTask {
 
         setChannel(channel);
 
-        if (OobeSetupChannelGuard.isSetupChannelPath(channel.channelPath)) {
-            WearDiagnostics.info("oobe_setup_channel_data_in peer=" + sourceNodeId
-                    + " bytes=" + payloadSize + " final=" + dataRequest.finalMessage);
-        }
-
         byte[] data = dataRequest.payload != null ?
                 dataRequest.payload.toByteArray() : new byte[0];
         boolean isFinal = dataRequest.finalMessage;
+
+        if (OobeSetupChannelGuard.isSetupChannelPath(channel.channelPath)) {
+            WearDiagnostics.info("oobe_setup_channel_data_in peer=" + sourceNodeId
+                    + " bytes=" + payloadSize + " final=" + isFinal);
+            OobeSetupChannelGuard.get().noteSetupChannelInbound(sourceNodeId, data, isFinal);
+        }
         long requestId = header.requestId;
 
         try {

@@ -221,6 +221,8 @@ public class WearableImpl {
 
         this.migrationController = new NodeMigrationController();
         this.assetFetcher = new AssetFetcher(nodeDatabase, networkHandler);
+        OobeSetupChannelGuard.get().setWatchReadyRelease(peerNodeId ->
+                networkHandler.post(() -> onOobeSetupWatchReady(peerNodeId)));
 
         this.wearWifiService = new WearableWifiService(context, this);
 
@@ -1063,6 +1065,12 @@ public class WearableImpl {
             return false;
         }
 
+        String dataPath = record.dataItem != null ? record.dataItem.path : null;
+        if (OobeSetupChannelGuard.get().shouldDeferOutboundDataItem(nodeId, dataPath)) {
+            WearDiagnostics.info("oobe_defer_sync_record peer=" + nodeId + " path=" + dataPath);
+            return true;
+        }
+
         for (Asset asset : record.dataItem.getAssets().values()) {
             try {
                 syncAssetToPeer(connection, record, asset);
@@ -1261,14 +1269,13 @@ public class WearableImpl {
 
         Handler h = networkHandler;
         if (h != null && h.getLooper().getThread().isAlive()) {
-            long assetDelayMs = OobeSetupChannelGuard.get().assetFetchInitialDelayMs(connect.id);
             h.postDelayed(() -> {
                 if (activeConnections.containsKey(connect.id)) {
                     fetchMissingAssets(connect.id);
                 } else {
                     Log.d(TAG, "Connection closed before asset fetch could start");
                 }
-            }, assetDelayMs);
+            }, 1_500L);
         } else {
             Log.w(TAG, "networkHandler is dead, skipping asset fetch scheduling for " + connect.id);
         }
@@ -1288,9 +1295,25 @@ public class WearableImpl {
     }
 
     private void doFetchMissingAssets(String nodeId) {
+        if (OobeSetupChannelGuard.get().shouldBlockAssetFetch(nodeId)) {
+            networkHandler.postDelayed(() -> fetchMissingAssets(nodeId), 2_000L);
+            return;
+        }
         WearableConnection connection = activeConnections.get(nodeId);
 
         assetFetcher.fetchMissingAssets(nodeId, connection, activeConnections, channelManager);
+    }
+
+    private void onOobeSetupWatchReady(String peerNodeId) {
+        if (peerNodeId == null || !activeConnections.containsKey(peerNodeId)) {
+            return;
+        }
+        Log.i(TAG, "onOobeSetupWatchReady: resuming deferred bulk for " + peerNodeId);
+        DataTransport dt = peerTransports.get(peerNodeId);
+        if (dt != null) {
+            dt.resumeSyncAfterOobeGate();
+        }
+        fetchMissingAssets(peerNodeId);
     }
 
     public AssetFetcher getAssetFetcher() {

@@ -52,6 +52,13 @@ public class AssetFetcher {
             Log.d(TAG, "Connection no longer active for node: " + nodeId);
             return;
         }
+        if (OobeSetupChannelGuard.get().shouldBlockAssetFetch(nodeId)) {
+            Log.d(TAG, "fetchMissingAssets deferred for setup channel peer=" + nodeId);
+            networkHandler.postDelayed(() -> fetchMissingAssets(
+                    nodeId, activeConnections.get(nodeId), activeConnections, channelManager),
+                    2_000L);
+            return;
+        }
 
         cleanupExpiredFailures();
 
@@ -75,7 +82,14 @@ public class AssetFetcher {
                             + fetchCount + ", skipped=" + skippedCount + ")");
                     break;
                 }
-                
+                if (OobeSetupChannelGuard.get().shouldBlockAssetFetch(nodeId)) {
+                    Log.d(TAG, "fetchMissingAssets: setup channel gate closed batch for " + nodeId);
+                    networkHandler.postDelayed(() -> fetchMissingAssets(
+                            nodeId, activeConnections.get(nodeId), activeConnections, channelManager),
+                            2_000L);
+                    break;
+                }
+
                 if (fetchingAssets.size() >= MAX_INFLIGHT_FETCHES) {
                     Log.d(TAG, "fetchMissingAssets: In-flight FetchAsset cap reached ("
                             + fetchingAssets.size() + "); deferring remaining for node " + nodeId);
@@ -166,6 +180,16 @@ public class AssetFetcher {
     public void fetchMissingAssetsForRecord(WearableConnection connection,
                                             DataItemRecord record,
                                             List<Asset> missingAssets) {
+        if (connection == null || connection.getPeerConnect() == null) {
+            return;
+        }
+        String nodeId = connection.getPeerConnect().id;
+        if (OobeSetupChannelGuard.get().shouldBlockAssetFetch(nodeId)) {
+            Log.d(TAG, "fetchMissingAssetsForRecord deferred peer=" + nodeId);
+            networkHandler.postDelayed(() -> fetchMissingAssetsForRecord(
+                    connection, record, missingAssets), 2_000L);
+            return;
+        }
         int successCount = 0;
         int skipCount = 0;
 

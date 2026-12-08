@@ -119,6 +119,12 @@ public class DataTransport {
             return;
         }
 
+        if (OobeSetupChannelGuard.get().shouldDeferBulkTraffic(peerNodeId)) {
+            WearDiagnostics.info("oobe_defer_sync_start peer=" + peerNodeId);
+            wearable.networkHandler.postDelayed(this::sendSyncStart, 2_000L);
+            return;
+        }
+
         Map<String, Long> allSeqIds = wearable.getNodeDatabase().getAllCurrentSeqIds();
         Set<String> activePeers = wearable.getConnectedPeerNodeIds();
         Map<String, Long> seqIds = new HashMap<>();
@@ -301,12 +307,10 @@ public class DataTransport {
                     continue;
                 }
 
-                if (hasActiveSetupChannelForPeer()) {
-                    try {
-                        Thread.sleep(150);
-                    } catch (InterruptedException e) {
-                        Thread.currentThread().interrupt();
-                        return;
+                if (OobeSetupChannelGuard.get().shouldDeferBulkTraffic(peerNodeId)) {
+                    waitWhileSetupChannelBlocksBulkSync();
+                    if (OobeSetupChannelGuard.get().shouldDeferBulkTraffic(peerNodeId)) {
+                        continue;
                     }
                 } else if (hasActiveChannelForPeer()) {
                     try {
@@ -367,9 +371,23 @@ public class DataTransport {
         return cm.hasActiveChannelForNode(peerNodeId);
     }
 
+    public void resumeSyncAfterOobeGate() {
+        synchronized (lock) {
+            if (writer == null || dataSyncMode != DataSyncMode.SYNC_ENABLED) {
+                return;
+            }
+        }
+        sendSyncStart();
+    }
+
     public boolean sendDataItem(DataItemRecord record) {
         long seqId = isV1Peer ? record.v1SeqId : record.seqId;
         String src = (record.source != null) ? record.source : localNodeId;
+        String dataPath = record.dataItem != null ? record.dataItem.path : null;
+        if (OobeSetupChannelGuard.get().shouldDeferOutboundDataItem(peerNodeId, dataPath)) {
+            WearDiagnostics.info("oobe_defer_send_data_item peer=" + peerNodeId + " path=" + dataPath);
+            return false;
+        }
         synchronized (lock) {
             WearableWriter currWriter = this.writer;
 

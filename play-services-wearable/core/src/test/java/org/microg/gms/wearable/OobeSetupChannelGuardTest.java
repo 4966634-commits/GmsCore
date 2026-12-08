@@ -20,20 +20,31 @@ public class OobeSetupChannelGuardTest {
     }
 
     @Test
-    public void defersBulkWhileSetupChannelOpen() {
+    public void defersBulkWhileAwaitingWatchReady() {
         OobeSetupChannelGuard guard = OobeSetupChannelGuard.get();
         guard.noteOobePeer("peer-a");
         guard.markSetupChannelOpen("peer-a");
         assertTrue(guard.shouldDeferBulkTraffic("peer-a"));
-        assertEquals(45_000L, guard.assetFetchInitialDelayMs("peer-a"));
-        guard.markSetupChannelClosed("peer-a");
-        assertTrue(guard.shouldDeferBulkTraffic("peer-a"));
+        assertTrue(guard.shouldBlockAssetFetch("peer-a"));
+        assertFalse(guard.shouldDeferOutboundDataItem("peer-a", "/setup/phone_layer_ready/x"));
+        assertTrue(guard.shouldDeferOutboundDataItem("peer-a", "/bridger/stream_item"));
+        guard.markSetupWatchReady("peer-a");
+        assertFalse(guard.shouldDeferBulkTraffic("peer-a"));
     }
 
     @Test
-    public void normalDelayWhenNotOobe() {
+    public void noDeferForUnrelatedPeer() {
         OobeSetupChannelGuard guard = OobeSetupChannelGuard.get();
         assertFalse(guard.shouldDeferBulkTraffic("other"));
-        assertEquals(1_500L, guard.assetFetchInitialDelayMs("other"));
+    }
+
+    @Test
+    public void detectsReadyStatusPayload() {
+        byte[] ready = new byte[] {0x08, 0x01};
+        assertTrue(OobeSetupChannelGuard.payloadLooksLikeWatchReady(ready));
+        OobeSetupChannelGuard guard = OobeSetupChannelGuard.get();
+        guard.markSetupChannelOpen("peer-b");
+        assertTrue(guard.noteSetupChannelInbound("peer-b", ready, true));
+        assertTrue(guard.isWatchReady("peer-b"));
     }
 }

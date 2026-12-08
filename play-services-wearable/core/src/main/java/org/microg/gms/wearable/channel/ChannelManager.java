@@ -28,8 +28,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.Random;
-import java.util.concurrent.BlockingQueue;
-import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.LinkedBlockingDeque;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -56,7 +55,7 @@ public class ChannelManager {
 
     public final ChannelTable channelTable = new ChannelTable();
     private final AtomicBoolean isRunning = new AtomicBoolean(false);
-    private final BlockingQueue<ChannelTask> taskQueue = new LinkedBlockingQueue<>();
+    private final LinkedBlockingDeque<ChannelTask> taskQueue = new LinkedBlockingDeque<>();
 
     private final AtomicInteger requestIdCounter = new AtomicInteger(1);
     private final AtomicInteger generationCounter = new AtomicInteger(1);
@@ -526,7 +525,22 @@ public class ChannelManager {
         if (channelRequest.channelControlRequest != null) {
             taskQueue.offer(new OnChannelControlTask(this, sourceNodeId, connection, request));
         } else if (channelRequest.channelDataRequest != null) {
-            taskQueue.offer(new OnChannelDataTask(this, sourceNodeId, channelRequest.channelDataRequest));
+            ChannelDataRequest dataReq = channelRequest.channelDataRequest;
+            ChannelDataHeader hdr = dataReq.header;
+            boolean setupPriority = false;
+            if (hdr != null) {
+                ChannelStateMachine ch = resolveChannelForPeerData(
+                        sourceNodeId, hdr.channelId, hdr.fromChannelOperator);
+                setupPriority = ch != null
+                        && OobeSetupChannelGuard.isSetupChannelPath(ch.channelPath);
+            }
+            OnChannelDataTask dataTask =
+                    new OnChannelDataTask(this, sourceNodeId, dataReq);
+            if (setupPriority) {
+                taskQueue.offerFirst(dataTask);
+            } else {
+                taskQueue.offer(dataTask);
+            }
         } else if (channelRequest.channelDataAckRequest != null) {
             taskQueue.offer(new OnChannelDataAckTask(this, sourceNodeId, channelRequest.channelDataAckRequest));
         }
