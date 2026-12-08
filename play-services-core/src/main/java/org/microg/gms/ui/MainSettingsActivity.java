@@ -51,6 +51,13 @@ public class MainSettingsActivity extends AppCompatActivity {
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+        if (MicroGPermissionSetupActivity.needsSetup(this)
+                && getIntent().getBooleanExtra("skip_permission_setup", false) == false
+                && savedInstanceState == null) {
+            startActivityForResult(
+                    new Intent(this, MicroGPermissionSetupActivity.class), 77);
+        }
+
         Intent intent = getIntent();
         for (SettingsProvider settingsProvider : getAllSettingsProviders(this)) {
             settingsProvider.preProcessSettingsIntent(intent);
@@ -74,5 +81,13 @@ public class MainSettingsActivity extends AppCompatActivity {
     @Override
     public boolean onSupportNavigateUp() {
         return NavigationUI.navigateUp(getNavController(), appBarConfiguration) || super.onSupportNavigateUp();
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == 77) {
+            showDialogIfNeeded();
+        }
     }
 }
