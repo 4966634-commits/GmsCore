@@ -6,7 +6,8 @@ $Serial = "192.168.0.25:5555"
 $ReportDir = "G:\CURSORWORKSPACE\PROJEKTY\CURSOR\oneplus-watch-app\raporty\p60-deploy-20261208-plaintext"
 $ApkUrl = "https://github.com/4966634-commits/GmsCore/releases/download/wear-os-debug-preview-plaintext-connect/com.google.android.gms-252432000-hw.apk"
 $ApkPath = Join-Path $ReportDir "com.google.android.gms-252432000-hw.apk"
-$ExpectedSha = "ed11c28e626208cb161a27aa6d6faf82ffc08b424090838dcf8bd4f4316352f1"
+# Rebuild at 37d1a91a6 with --no-configuration-cache (correct manifest); old release asset had stale d5fc64c68.
+$ExpectedSha = "d94874137c2543a26777274e1e31d98cc8154af9b8b44535925f5837d34e43dd"
 $ExpectedGitShort = "37d1a91a6"
 $RollbackRef = "C:\Users\Public\op7gms\rollback-huawei-20261208\gms-before-252432-hw.apk"
 $StatusPath = Join-Path $ReportDir "DEPLOY-STATUS.txt"
@@ -57,6 +58,23 @@ if (-not $shaOk) {
     $sb.ToString() | Set-Content -Path $StatusPath -Encoding UTF8
     Stop-Transcript | Out-Null
     exit 2
+}
+
+$aaptPre = @(
+    "$env:LOCALAPPDATA\Android\Sdk\build-tools\*\aapt.exe",
+    "C:\Android\Sdk\build-tools\*\aapt.exe"
+) | ForEach-Object { Get-Item $_ -ErrorAction SilentlyContinue } | Sort-Object FullName -Descending | Select-Object -First 1
+$apkGitShort = $null
+if ($aaptPre) {
+    $xmlPre = & $aaptPre.FullName dump xmltree $ApkPath AndroidManifest.xml 2>&1 | Out-String
+    if ($xmlPre -match 'build_git_sha_short.*?="([^"]+)"') { $apkGitShort = $Matches[1] }
+    [void]$sb.AppendLine("aapt_apk_build_git_short: $apkGitShort")
+}
+if ($apkGitShort -notlike "*$ExpectedGitShort*") {
+    [void]$sb.AppendLine("ABORT: APK manifest build_git_sha_short=$apkGitShort expected $ExpectedGitShort (release may need rebuild)")
+    $sb.ToString() | Set-Content -Path $StatusPath -Encoding UTF8
+    Stop-Transcript | Out-Null
+    exit 4
 }
 
 if (-not $deviceOk) {
