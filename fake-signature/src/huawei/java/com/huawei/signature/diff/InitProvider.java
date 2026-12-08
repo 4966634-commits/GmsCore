@@ -12,6 +12,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Bundle;
 import android.util.Log;
 import java.util.List;
 
@@ -20,18 +21,30 @@ public class InitProvider extends ContentProvider {
 
     @Override
     public boolean onCreate() {
-        Log.d(TAG, "onCreate");
-        if (!isServiceRunning(getContext(), getContext().getPackageName(), SignatureService.class.getName())) {
-            Intent intent = new Intent(getContext(), SignatureService.class);
-            try {
-                getContext().startService(intent);
-            } catch (Exception ignored) {
-            }
-        }
-        return false;
+        Log.i(TAG, "gmail_fake_signature_init provider_onCreate");
+        startSignatureServiceIfNeeded();
+        return true;
     }
 
-    private boolean isServiceRunning(Context context, String packageName, String serviceName) {
+  public static void startSignatureServiceIfNeeded(Context context) {
+    if (context == null) return;
+    Context app = context.getApplicationContext();
+    if (!isServiceRunning(app, app.getPackageName(), SignatureService.class.getName())) {
+      Intent intent = new Intent(app, SignatureService.class);
+      try {
+        app.startService(intent);
+        Log.i(TAG, "gmail_fake_signature_init service_start_ok");
+      } catch (Exception e) {
+        Log.w(TAG, "gmail_fake_signature_init service_start_failed: " + e.getMessage());
+      }
+    }
+  }
+
+  private void startSignatureServiceIfNeeded() {
+    startSignatureServiceIfNeeded(getContext());
+  }
+
+    private static boolean isServiceRunning(Context context, String packageName, String serviceName) {
         ActivityManager manager = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
         List<ActivityManager.RunningServiceInfo> serviceInfoList = manager.getRunningServices(Integer.MAX_VALUE);
         if (serviceInfoList == null) {
@@ -43,6 +56,17 @@ public class InitProvider extends ContentProvider {
             }
         }
         return false;
+    }
+
+    @Override
+    public Bundle call(String method, String arg, Bundle extras) {
+        if ("warmup".equals(method)) {
+            startSignatureServiceIfNeeded();
+            Bundle out = new Bundle();
+            out.putString("status", "ok");
+            return out;
+        }
+        return super.call(method, arg, extras);
     }
 
     @Override

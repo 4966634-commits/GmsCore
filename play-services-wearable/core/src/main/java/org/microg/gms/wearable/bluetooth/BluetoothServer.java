@@ -23,6 +23,7 @@ import com.google.android.gms.wearable.ConnectionConfiguration;
 
 import org.microg.gms.wearable.ConnectHandshake;
 import org.microg.gms.wearable.TransportConnectionHandler;
+import org.microg.gms.wearable.WearRePinDataLayerHelper;
 import org.microg.gms.wearable.WearableImpl;
 import org.microg.gms.wearable.diag.WearDiagnostics;
 import org.microg.gms.wearable.WearableConnection;
@@ -266,6 +267,7 @@ public class BluetoothServer implements Closeable {
                 Log.d(TAG, "Client connected from: " + peer);
                 WearDiagnostics.info("rfcomm_inbound_server_accept address=" + peer
                         + " config_name=" + (config.name != null ? config.name : "server"));
+                WearRfcommOutboundDefer.noteWatchInboundAccept(peer);
                 handleConnection(clientSocket);
             }
         }
@@ -279,6 +281,9 @@ public class BluetoothServer implements Closeable {
 
                     String localNodeId = wearable.getLocalNodeId();
 
+                    WearRePinDataLayerHelper.maybeApplyRePinMigration(config, context);
+                    String migratingFrom = WearRePinDataLayerHelper.resolveMigratingFromForHandshake(
+                            wearable, config);
                     BluetoothWearableConnection connection = new BluetoothWearableConnection(
                             clientSocket,
                             new ConnectHandshake.LocalIdentity(
@@ -288,9 +293,7 @@ public class BluetoothServer implements Closeable {
                                     wearable.getClockworkNodePreferences().getNetworkId(),
                                     null,
                                     config.migrating,
-                                    config.migrating
-                                            ? wearable.getClockworkNodePreferences().getPeerNodeId()
-                                            : null),
+                                    migratingFrom),
                             WearableConnection.NOOP);
 
                     if (!connection.handshake(context)) {

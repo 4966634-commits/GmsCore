@@ -100,12 +100,12 @@ public class MessageHandler extends ServerMessageListener {
                 c -> c.getLong(0));
 
         String migratingFrom = null;
-        if (config.migrating && config.role == ROLE_SERVER) {
-            migratingFrom = wearable.getClockworkNodePreferences().getPeerNodeId();
+        if (config.migrating) {
+            migratingFrom = WearRePinDataLayerHelper.resolveMigratingFromForHandshake(wearable, config);
             if (migratingFrom != null) {
                 Log.i(TAG, "Migration handshake: migratingFromNodeId=" + migratingFrom);
             } else {
-                Log.w(TAG, "Migration requested but no previous peer nodeId stored");
+                Log.w(TAG, "Migration requested but no legacy primary phone node id");
             }
         }
 
@@ -125,6 +125,11 @@ public class MessageHandler extends ServerMessageListener {
         super.onConnect(connect);
         peerNodeId = connect.id;
         Log.d(TAG, "onConnect: " + connect);
+
+        if (!TextUtils.isEmpty(connect.migratingFromNodeId)) {
+            WearRePinDataLayerHelper.maybeCaptureMigratingFromPeer(
+                    wearable.getContext(), connect.migratingFromNodeId);
+        }
 
         if (config.migrating) {
             Log.d(TAG, "config.migrating...");

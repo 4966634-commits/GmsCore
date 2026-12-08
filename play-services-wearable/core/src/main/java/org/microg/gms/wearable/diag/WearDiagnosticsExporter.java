@@ -57,6 +57,7 @@ public final class WearDiagnosticsExporter {
         Context app = context.getApplicationContext();
         WearDiagnostics.ensureInitialized(app);
         org.microg.gms.wearable.bluetooth.WearRfcommHandshakeBackoff.clearAll();
+        org.microg.gms.wearable.bluetooth.WearRfcommOutboundDefer.clearAll();
         WearDiagnostics.info("retry_connect_bonded_watch_begin");
         WearRfcommAclMonitor.ensureRegistered(app);
         if (WearDebugPreferences.isInboundListenMode(app)) {

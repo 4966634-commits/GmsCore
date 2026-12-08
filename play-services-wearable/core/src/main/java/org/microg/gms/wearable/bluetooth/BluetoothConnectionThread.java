@@ -25,6 +25,7 @@ import org.microg.gms.wearable.diag.WearRfcommAclMonitor;
 import org.microg.gms.wearable.diag.WearRfcommTiming;
 import org.microg.gms.wearable.ConnectHandshake;
 import org.microg.gms.wearable.MessageHandler;
+import org.microg.gms.wearable.WearRePinDataLayerHelper;
 import org.microg.gms.wearable.TransportConnectionHandler;
 import org.microg.gms.wearable.WearableConnection;
 import org.microg.gms.wearable.WearableImpl;
@@ -157,6 +158,9 @@ public class BluetoothConnectionThread extends Thread implements Closeable {
                     Log.w(TAG, "Connection failed: " + e.getMessage());
                     WearDiagnostics.info("rfcomm_outbound_failed address=" + config.address
                             + " error=" + e.getMessage());
+                    if (lastConnectError != null && lastConnectError.contains("Broken pipe")) {
+                        WearRfcommOutboundDefer.noteOutboundBrokenPipe(config.address);
+                    }
                     if (WearRfcommClientRaceRetry.shouldFastRetry(config, lastConnectError)) {
                         WearRfcommHandshakeBackoff.reset(config.address);
                         immediateRetry.set(true);
@@ -212,6 +216,9 @@ public class BluetoothConnectionThread extends Thread implements Closeable {
         if (WearRfcommHandshakeBackoff.isInBackoff(config.address)) {
             throw new IOException("handshake backoff active for " + config.address);
         }
+        if (WearRfcommOutboundDefer.shouldDeferOutbound(config.address)) {
+            throw new IOException("fix12 outbound deferred (await watch inbound) for " + config.address);
+        }
         if (WearableBtUuid.isExcludedNonWearOsBond(btDevice)) {
             throw new IOException("skipped non-Wear-OS bond " + btDevice.getName());
         }
@@ -238,6 +245,9 @@ public class BluetoothConnectionThread extends Thread implements Closeable {
         isConnected = true;
         markActivity();
 
+        WearRePinDataLayerHelper.maybeApplyRePinMigration(config, wearableImpl.getContext());
+        String migratingFrom = WearRePinDataLayerHelper.resolveMigratingFromForHandshake(
+                wearableImpl, config);
         ConnectHandshake.LocalIdentity local = new ConnectHandshake.LocalIdentity(
                 wearableImpl.getLocalNodeId(),
                 Build.MODEL,
@@ -245,7 +255,7 @@ public class BluetoothConnectionThread extends Thread implements Closeable {
                 wearableImpl.getClockworkNodePreferences().getNetworkId(),
                 null,
                 config.migrating,
-                config.migrating ? wearableImpl.getClockworkNodePreferences().getPeerNodeId() : null
+                migratingFrom
         );
 
         BluetoothWearableConnection btConn =
