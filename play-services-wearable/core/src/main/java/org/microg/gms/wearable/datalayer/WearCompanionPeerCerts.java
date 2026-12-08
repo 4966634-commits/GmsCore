@@ -18,15 +18,23 @@ import java.util.Map;
 import java.util.Set;
 
 public final class WearCompanionPeerCerts {
-    /** OHealth 5.1.14 stock (SHA-256 e5bc5bc1…, SHA-1 below) — OnePlus Watch 3 OOBE peer AppKey. */
+    /** OHealth 5.1.14 stock APK signing cert (SHA-1) — phone installed_sha1 / getDataItemsByUri queries. */
     public static final String OHEALTH_INTERNATIONAL_STOCK_SHA1 =
             "114b6eca21dd7cacb60148032ebbefc04ff55769";
+
+    /**
+     * OHealth data-layer AppKey cited by OnePlus Watch 3 on inbound SetDataItem (same cert SHA-256 as stock).
+     * Watch OOBE publishes e.g. {@code /setup/oem_setup_info} under this digest; map to {@link #OHEALTH_INTERNATIONAL_STOCK_SHA1}.
+     */
+    public static final String OHEALTH_INTERNATIONAL_WATCH_DATALAYER_SHA1 =
+            "b58d9a4ce294abe1ab8e577d20233122b1a49199";
 
     private static final Map<String, Set<String>> KNOWN_WATCH_PEER_SHA1 = new HashMap<>();
 
     static {
         Set<String> ohealth = new HashSet<>(Arrays.asList(
-                OHEALTH_INTERNATIONAL_STOCK_SHA1
+                OHEALTH_INTERNATIONAL_STOCK_SHA1,
+                OHEALTH_INTERNATIONAL_WATCH_DATALAYER_SHA1
         ));
         KNOWN_WATCH_PEER_SHA1.put("com.heytap.health.international", ohealth);
         KNOWN_WATCH_PEER_SHA1.put("com.heytap.health", ohealth);

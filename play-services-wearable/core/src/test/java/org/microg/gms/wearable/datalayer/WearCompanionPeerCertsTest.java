@@ -21,6 +21,31 @@ public class WearCompanionPeerCertsTest {
     }
 
     @Test
+    public void recognizesOhealthWatchDataLayerPeerSha1() {
+        assertTrue(WearCompanionPeerCerts.isKnownWatchPeerSha1(
+                "com.heytap.health.international",
+                WearCompanionPeerCerts.OHEALTH_INTERNATIONAL_WATCH_DATALAYER_SHA1));
+        assertTrue(WearCompanionPeerCerts.isKnownWatchPeerSha1(
+                "com.heytap.health",
+                WearCompanionPeerCerts.OHEALTH_INTERNATIONAL_WATCH_DATALAYER_SHA1));
+        assertTrue(WearCompanionPeerCerts.knownWatchPeerSha1ForPackage(
+                "com.heytap.health.international").contains(
+                WearCompanionPeerCerts.OHEALTH_INTERNATIONAL_WATCH_DATALAYER_SHA1));
+    }
+
+    @Test
+    public void wireSha1StillUsesStockForInstalledCompanionDigest() {
+        assertEquals(WearCompanionPeerCerts.OHEALTH_INTERNATIONAL_STOCK_SHA1,
+                WearCompanionPeerCerts.wireSha1ForPeer(
+                        "com.heytap.health.international",
+                        WearCompanionPeerCerts.OHEALTH_INTERNATIONAL_STOCK_SHA1));
+        assertEquals(WearCompanionPeerCerts.OHEALTH_INTERNATIONAL_STOCK_SHA1,
+                WearCompanionPeerCerts.wireSha1ForPeer(
+                        "com.heytap.health.international",
+                        WearCompanionPeerCerts.OHEALTH_INTERNATIONAL_WATCH_DATALAYER_SHA1));
+    }
+
+    @Test
     public void wireSha1SpoofsInstalledCompanionDigest() {
         String patched = "aaaabbbbccccddddeeeeffff0000111122223333";
         assertEquals(WearCompanionPeerCerts.OHEALTH_INTERNATIONAL_STOCK_SHA1,
