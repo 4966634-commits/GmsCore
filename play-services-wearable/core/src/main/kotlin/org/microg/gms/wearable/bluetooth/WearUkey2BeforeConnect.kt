@@ -33,12 +33,12 @@ object WearUkey2BeforeConnect {
     private const val UKEY2_NEXT_PROTOCOL = "AES_256_CBC-HMAC_SHA256"
     private const val ENCRYPTION_UKEY2: Byte = 8
 
-  /** Stock GMS uses auth/encryption on bonded RFCOMM; UKEY2 must not run on Wear Data Layer SDP sockets. */
+    /** Stock GMS uses BT auth/encryption; Wear Connect is plaintext protobuf on SDP RFCOMM. */
     @JvmStatic
     fun shouldSkipForRfcommMethod(rfcommOpenMethod: String?): Boolean {
         if (rfcommOpenMethod == null) return false
         val m = rfcommOpenMethod.lowercase()
-        return m.contains("secure") || m == "secure_sdp" || m.contains("sdp")
+        return m.contains("secure") || m.contains("sdp") || m.contains("channel_fallback")
     }
 
     @JvmStatic

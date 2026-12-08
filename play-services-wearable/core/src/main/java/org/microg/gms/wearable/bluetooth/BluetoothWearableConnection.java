@@ -5,6 +5,7 @@
 
 package org.microg.gms.wearable.bluetooth;
 
+import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothSocket;
 import android.content.Context;
 import android.os.Handler;
@@ -95,13 +96,21 @@ public class BluetoothWearableConnection extends WearableConnection {
 
     public boolean handshake(Context context) {
         Log.d(TAG, "Starting handshake, local node ID: " + localNodeId);
-        String address = socket.getRemoteDevice().getAddress();
+        BluetoothDevice remote = socket.getRemoteDevice();
+        String address = remote.getAddress();
+        boolean plaintextConnect = WearRfcommHandshakePolicy.usePlaintextWearConnectOnly(remote,
+                rfcommOpenMethod);
+        WearDiagnostics.info("handshake_begin address=" + address + " rfcomm=" + rfcommOpenMethod
+                + " bonded=" + WearRfcommHandshakePolicy.isBonded(remote)
+                + " plaintext_connect=" + plaintextConnect + " ukey2=false");
         int peerPreambleBytes = 0;
         try {
-            // UKEY2 before peek (see HANDSHAKE-PROTOCOL-NOTES.md) so peek cannot delay first byte.
-            if (context != null) {
+            if (context != null && !plaintextConnect) {
                 WearUkey2BeforeConnect.runIfEnabled(context, address, pushback, os,
                         rfcommOpenMethod);
+            } else if (plaintextConnect) {
+                WearDiagnostics.info("ukey2_skipped address=" + address
+                        + " reason=plaintext_wear_connect_bonded rfcomm=" + rfcommOpenMethod);
             }
             boolean skipPeek = context != null
                     && WearDebugPreferences.isSkipHandshakePeek(context);
@@ -109,8 +118,7 @@ public class BluetoothWearableConnection extends WearableConnection {
                 WearDiagnostics.info("handshake_preamble address=" + address + " rfcomm="
                         + rfcommOpenMethod + " skipped=true (immediate_write)");
             } else {
-                int peekMs = rfcommOpenMethod != null && rfcommOpenMethod.contains("secure")
-                        ? 300 : WearHandshakeDiagnostics.defaultQuickPeekMs();
+                int peekMs = WearRfcommHandshakePolicy.peekMsBeforeConnect(remote, rfcommOpenMethod);
                 peerPreambleBytes = WearHandshakeDiagnostics.quickPeekPushback(pushback, address,
                         rfcommOpenMethod, peekMs);
             }

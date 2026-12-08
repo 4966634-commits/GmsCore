@@ -23,9 +23,12 @@ First BT client connect often fails **already opened**; **retry ~1.1s** succeeds
 
 ## microG implementation (this branch)
 
+- `WearRfcommHandshakePolicy` — bonded RFCOMM = **plaintext Connect only** (`handshake_begin … ukey2=false`); peek 500 ms.
 - `ensureInboundServerForWatch` on `api_putConfig` (CLIENT OOBE + SERVER).
 - `WearRfcommClientRaceRetry` — fast retry on already opened / broken pipe.
 - Minimal `putConfig` — **no** `WearableService` restart mid-session.
+
+Hardware tag: `wear-os-debug-preview-plaintext-connect`.
 
 ## Optional Google steps
 
