@@ -606,9 +606,12 @@ public class WearableImpl {
                 createConnection(config);
             } else if (config.role != ROLE_CLIENT) {
                 WearDiagnostics.info("rfcomm_outbound_skip address=" + address
-                        + " role=" + config.role + " (need ROLE_CLIENT)");
+                        + " role=" + config.role + " reason=" + reason
+                        + " (need ROLE_CLIENT)");
                 return;
             }
+            WearDiagnostics.info("fix11_outbound_client address=" + address + " reason=" + reason
+                    + " name=" + config.name);
             if (bluetoothClient == null) {
                 bluetoothClient = new BluetoothClient(context, WearableImpl.this);
             }
@@ -618,6 +621,19 @@ public class WearableImpl {
             }
             bluetoothClient.addConfig(config);
         });
+    }
+
+    /**
+     * Arms outbound Data Layer CLIENT for every bonded Wear-like watch (re-pin when bond
+     * predates GMS start).
+     */
+    @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
+    public void armOutboundForBondedWatchesIfNeeded(String companionPackage, String reason) {
+        if (!OobeCompanionPairingCoordinator.get().isSetupPairingPhase()) {
+            return;
+        }
+        WearDiagnostics.info("fix11_outbound_client bonded_provision reason=" + reason);
+        provisionBondedWearWatches(reason + "_fix11_bonded");
     }
 
     boolean isCurrentConnection(String nodeId, WearableConnection connection) {
@@ -859,15 +875,31 @@ public class WearableImpl {
     }
 
     public synchronized ConnectionConfiguration getConfigurationByAddress(String address) {
+        if (address == null) return null;
         if (configurations == null) {
             configurations = configDatabase.getAllConfigurations();
         }
 
+        ConnectionConfiguration client = getConfigurationByAddressAndRole(address, ROLE_CLIENT);
+        if (client != null) return client;
+
         for (ConnectionConfiguration configuration : configurations) {
-            if (configuration.address.equals(address)) return configuration;
+            if (configuration.address != null
+                    && address.equalsIgnoreCase(configuration.address)) {
+                return configuration;
+            }
         }
 
         return null;
+    }
+
+    /** Fix #11: SERVER and CLIENT may share the same BT MAC. */
+    static boolean connectionSameAddressAndRole(ConnectionConfiguration a,
+            ConnectionConfiguration b) {
+        if (a == null || b == null || a.address == null || b.address == null) {
+            return false;
+        }
+        return a.role == b.role && a.address.equalsIgnoreCase(b.address);
     }
 
     /** Prefer ROLE_CLIENT for the same MAC (do not confuse with {@code name=server} ROLE_SERVER). */
@@ -894,20 +926,23 @@ public class WearableImpl {
             ConnectionConfiguration[] newConfigurations = configDatabase.getAllConfigurations();
             for (ConnectionConfiguration configuration : configurations) {
                 for (ConnectionConfiguration newConfiguration : newConfigurations) {
-                    if (newConfiguration.address != null &&
-                            newConfiguration.address.equalsIgnoreCase(configuration.address)) {
-
-                        if (newConfiguration.peerNodeId == null && configuration.peerNodeId != null)
-                            newConfiguration.peerNodeId = configuration.peerNodeId;
-
-                        if (!newConfiguration.connected && configuration.connected)
-                            newConfiguration.connected = true;
-
-                        if (newConfiguration.nodeId == null && configuration.nodeId != null)
-                            newConfiguration.nodeId = configuration.nodeId;
-
-                        break;
+                    if (!connectionSameAddressAndRole(configuration, newConfiguration)) {
+                        continue;
                     }
+
+                    if (newConfiguration.peerNodeId == null && configuration.peerNodeId != null) {
+                        newConfiguration.peerNodeId = configuration.peerNodeId;
+                    }
+
+                    if (!newConfiguration.connected && configuration.connected) {
+                        newConfiguration.connected = true;
+                    }
+
+                    if (newConfiguration.nodeId == null && configuration.nodeId != null) {
+                        newConfiguration.nodeId = configuration.nodeId;
+                    }
+
+                    break;
                 }
             }
             configurations = newConfigurations;
@@ -2040,26 +2075,40 @@ public class WearableImpl {
             getConfigurations();
         }
 
-        ConnectionConfiguration existing = getConfigurationByAddress(config.address);
+        ConnectionConfiguration existing =
+                getConfigurationByAddressAndRole(config.address, config.role);
+        if (existing == null && config.name != null) {
+            ConnectionConfiguration byName = getConfigurationByName(config.name);
+            if (byName != null && byName.role == config.role) {
+                existing = byName;
+            }
+        }
         if (existing != null) {
-            Log.d(TAG, "Config already exists for address " + config.address + ", updating");
+            Log.d(TAG, "Config already exists for address=" + config.address + " role="
+                    + config.role + ", updating");
 
-            if (config.peerNodeId == null && existing.peerNodeId != null)
+            if (config.peerNodeId == null && existing.peerNodeId != null) {
                 config.peerNodeId = existing.peerNodeId;
+            }
 
-            if (!config.connected && existing.connected)
+            if (!config.connected && existing.connected) {
                 config.connected = existing.connected;
+            }
 
-            if (config.nodeId == null && existing.nodeId != null)
+            if (config.nodeId == null && existing.nodeId != null) {
                 config.nodeId = existing.nodeId;
+            }
+
+            if (config.name == null && existing.name != null) {
+                config.name = existing.name;
+            }
 
             configDatabase.putConfiguration(config);
             configurationsUpdated = true;
 
             if (configurations != null) {
                 for (int i = 0; i < configurations.length; i++) {
-                    if (config.address != null
-                            && config.address.equalsIgnoreCase(configurations[i].address)) {
+                    if (connectionSameAddressAndRole(configurations[i], config)) {
                         configurations[i] = config;
                         break;
                     }

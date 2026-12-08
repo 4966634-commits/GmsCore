@@ -318,6 +318,10 @@ public class WearableServiceImpl extends IWearableService.Stub {
                 }
 
                 ConnectionConfiguration existing = wearable.getConfigurationByName(config.name);
+                if (existing == null && config.address != null) {
+                    existing = wearable.getConfigurationByAddressAndRole(
+                            config.address, config.role);
+                }
                 if (existing == null) {
                     existing = wearable.getConfigurationByAddress(config.address);
                 }

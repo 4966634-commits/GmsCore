@@ -4,6 +4,8 @@ import android.net.Uri;
 import android.text.TextUtils;
 import com.google.android.gms.wearable.ConnectionConfiguration;
 
+import org.microg.gms.wearable.diag.WearDiagnostics;
+
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
@@ -90,10 +92,27 @@ public final class OobeCompanionPairingCoordinator {
             wearable.ensureInboundServerForWatch(config.address, callerPackage,
                     reason + "_wear_proxy");
         }
+        armGoogleWearDataLayerOutbound(wearable, config, callerPackage, reason);
         if (isHeytapCompanion(callerPackage)) {
             companionSetupActive.set(true);
             setupMarkedAtMs.compareAndSet(0L, System.currentTimeMillis());
+            wearable.armOutboundForBondedWatchesIfNeeded(callerPackage, reason + "_heytap");
         }
+    }
+
+    /**
+     * Fix #11b: OHealth often registers only ROLE_SERVER on re-pin; Data Layer still needs
+     * phone ROLE_CLIENT outbound to the same watch MAC (OP7 golden dual transport).
+     */
+    void armGoogleWearDataLayerOutbound(WearableImpl wearable, ConnectionConfiguration config,
+            String callerPackage, String reason) {
+        if (wearable == null || config == null || TextUtils.isEmpty(config.address)) {
+            return;
+        }
+        String outboundReason = reason + "_outbound";
+        WearDiagnostics.info("api_putConfig_outbound address=" + config.address
+                + " config_role=" + config.role + " trigger=" + reason);
+        wearable.ensureOutboundSecureRfcomm(config.address, callerPackage, outboundReason);
     }
 
     private boolean withinPostInstallWarmup(long now) {
