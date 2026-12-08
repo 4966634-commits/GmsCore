@@ -216,7 +216,6 @@ public class ChannelManager {
 
     public boolean hasActiveSetupChannelForNode(String nodeId) {
         if (nodeId == null) return false;
-        if (!OobeSetupChannelGuard.get().isSetupChannelActive(nodeId)) return false;
         for (ChannelStateMachine c : channelTable.values()) {
             if (!nodeId.equals(c.token.nodeId)) continue;
             if (OobeSetupChannelGuard.isSetupChannelPath(c.channelPath)
@@ -224,7 +223,7 @@ public class ChannelManager {
                 return true;
             }
         }
-        return false;
+        return OobeSetupChannelGuard.get().isSetupChannelActive(nodeId);
     }
 
   /**

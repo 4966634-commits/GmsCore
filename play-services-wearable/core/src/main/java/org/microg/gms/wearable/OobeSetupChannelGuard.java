@@ -3,6 +3,7 @@ package org.microg.gms.wearable;
 import org.microg.gms.wearable.diag.WearDiagnostics;
 
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * OOBE: {@code SetupChannel} uses Wear {@code ChannelClient} path {@code /setup/channel}.
@@ -20,9 +21,12 @@ public final class OobeSetupChannelGuard {
     private static final OobeSetupChannelGuard INSTANCE = new OobeSetupChannelGuard();
 
     private final ConcurrentHashMap<String, Long> activeSetupChannels = new ConcurrentHashMap<>();
+    /** Until watch SetupChannel READY — stock GMS defers datatransport (OP7 ~83s after READY). */
+    private final ConcurrentHashMap<String, Long> bulkSyncHeldSince = new ConcurrentHashMap<>();
     /** Peer is waiting for inbound READY on /setup/channel. */
     private final ConcurrentHashMap<String, Long> awaitingWatchReadySince = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, Boolean> watchReadyConfirmed = new ConcurrentHashMap<>();
+    private final AtomicInteger bulkBlockLogCounter = new AtomicInteger();
 
     private volatile String oobePeerId;
     private volatile long oobeStartedAtMs;
@@ -49,6 +53,15 @@ public final class OobeSetupChannelGuard {
         oobeStartedAtMs = System.currentTimeMillis();
         watchReadyConfirmed.remove(peerNodeId);
         awaitingWatchReadySince.remove(peerNodeId);
+        armBulkSyncHold(peerNodeId, "note_oobe_peer");
+    }
+
+    /** Hold SyncStart / datatransport / assets until {@link #markSetupWatchReady}. */
+    public void armBulkSyncHold(String peerNodeId, String reason) {
+        if (peerNodeId == null || peerNodeId.isEmpty()) return;
+        if (isWatchReady(peerNodeId)) return;
+        bulkSyncHeldSince.put(peerNodeId, System.currentTimeMillis());
+        WearDiagnostics.info("oobe_lifecycle_gate_arm peer=" + peerNodeId + " reason=" + reason);
     }
 
     public void markSetupChannelOpen(String peerNodeId) {
@@ -57,6 +70,8 @@ public final class OobeSetupChannelGuard {
         activeSetupChannels.put(peerNodeId, now);
         awaitingWatchReadySince.put(peerNodeId, now);
         watchReadyConfirmed.remove(peerNodeId);
+        armBulkSyncHold(peerNodeId, "setup_channel_open");
+        WearDiagnostics.info("oobe_setup_channel_awaiting_ready peer=" + peerNodeId);
     }
 
     public void markSetupChannelClosed(String peerNodeId) {
@@ -71,10 +86,11 @@ public final class OobeSetupChannelGuard {
         }
         awaitingWatchReadySince.remove(peerNodeId);
         activeSetupChannels.remove(peerNodeId);
+        bulkSyncHeldSince.remove(peerNodeId);
         WearDiagnostics.info("oobe_setup_watch_ready peer=" + peerNodeId);
-        WatchReadyRelease release = watchReadyRelease;
-        if (release != null) {
-            release.onWatchReady(peerNodeId);
+        WearDiagnostics.info("oobe_lifecycle_gate_release peer=" + peerNodeId + " trigger=watch_ready");
+        if (watchReadyRelease != null) {
+            watchReadyRelease.onWatchReady(peerNodeId);
         }
     }
 
@@ -95,23 +111,44 @@ public final class OobeSetupChannelGuard {
         }
         long elapsed = System.currentTimeMillis() - since;
         if (elapsed > SETUP_READY_SAFETY_MS) {
-            awaitingWatchReadySince.remove(peerNodeId);
-            WearDiagnostics.info("oobe_setup_ready_safety_release peer=" + peerNodeId
-                    + " waitedMs=" + elapsed);
+            WearDiagnostics.info("oobe_setup_ready_safety_timeout peer=" + peerNodeId
+                    + " waitedMs=" + elapsed + " bulk_still_held="
+                    + bulkSyncHeldSince.containsKey(peerNodeId));
             return false;
         }
         return true;
+    }
+
+    /**
+     * Stock GMS ordering: no datatransport/asset flood on RFCOMM until SetupChannel READY.
+     */
+    public boolean shouldHoldBulkSync(String peerNodeId) {
+        if (peerNodeId == null || peerNodeId.isEmpty()) return false;
+        if (isWatchReady(peerNodeId)) return false;
+        if (bulkSyncHeldSince.containsKey(peerNodeId)) return true;
+        if (isSetupChannelActive(peerNodeId)) return true;
+        if (isAwaitingWatchReady(peerNodeId)) return true;
+        if (oobePeerId != null && peerNodeId.equals(oobePeerId)
+                && System.currentTimeMillis() - oobeStartedAtMs < OOBE_BULK_DEFER_MS) {
+            return true;
+        }
+        return false;
+    }
+
+    public void logBulkBlocked(String peerNodeId, String kind) {
+        if (!shouldHoldBulkSync(peerNodeId)) return;
+        int n = bulkBlockLogCounter.incrementAndGet();
+        if (n <= 8 || n % 40 == 0) {
+            WearDiagnostics.info("oobe_lifecycle_gate_block peer=" + peerNodeId
+                    + " kind=" + kind + " total=" + n);
+        }
     }
 
   /**
    * Blocks asset fetch, batched {@link DataTransport} sync, and bulk {@link SetDataItem} TX.
    */
     public boolean shouldDeferBulkTraffic(String peerNodeId) {
-        if (isAwaitingWatchReady(peerNodeId)) return true;
-        if (isSetupChannelActive(peerNodeId)) return true;
-        if (peerNodeId == null || oobePeerId == null || !peerNodeId.equals(oobePeerId)) return false;
-        if (isWatchReady(peerNodeId)) return false;
-        return System.currentTimeMillis() - oobeStartedAtMs < OOBE_BULK_DEFER_MS;
+        return shouldHoldBulkSync(peerNodeId);
     }
 
     public boolean shouldBlockAssetFetch(String peerNodeId) {
@@ -165,8 +202,10 @@ public final class OobeSetupChannelGuard {
     /** Visible for tests */
     void resetForTests() {
         activeSetupChannels.clear();
+        bulkSyncHeldSince.clear();
         awaitingWatchReadySince.clear();
         watchReadyConfirmed.clear();
+        bulkBlockLogCounter.set(0);
         oobePeerId = null;
         oobeStartedAtMs = 0L;
         watchReadyRelease = null;

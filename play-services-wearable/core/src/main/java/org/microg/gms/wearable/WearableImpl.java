@@ -318,14 +318,21 @@ public class WearableImpl {
 
     public void registerPeerWriter(String peerNodeId, WearableWriter writer) {
         DataTransport transport = peerTransports.get(peerNodeId);
+        OobeSetupChannelGuard guard = OobeSetupChannelGuard.get();
+        if (!guard.isWatchReady(peerNodeId)) {
+            guard.armBulkSyncHold(peerNodeId, "register_peer_writer");
+        }
 
         if (transport == null) {
             transport = new DataTransport(getLocalNodeId(), peerNodeId, this);
             peerTransports.put(peerNodeId, transport);
         }
 
-        transport.onConnected(writer);
-        Log.d(TAG, "registerPeerWriter for " + peerNodeId);
+        DataTransport.DataSyncMode mode = guard.shouldHoldBulkSync(peerNodeId)
+                ? DataTransport.DataSyncMode.SYNC_DISABLED_UNTIL_SETUP_READY
+                : DataTransport.DataSyncMode.SYNC_ENABLED;
+        transport.onConnected(writer, mode);
+        Log.d(TAG, "registerPeerWriter for " + peerNodeId + " syncMode=" + mode);
 
         peerWriters.put(peerNodeId, writer);
 //        assetManager.addWriter(peerNodeId, writer);
@@ -1066,8 +1073,9 @@ public class WearableImpl {
         }
 
         String dataPath = record.dataItem != null ? record.dataItem.path : null;
-        if (OobeSetupChannelGuard.get().shouldDeferOutboundDataItem(nodeId, dataPath)) {
-            WearDiagnostics.info("oobe_defer_sync_record peer=" + nodeId + " path=" + dataPath);
+        OobeSetupChannelGuard guard = OobeSetupChannelGuard.get();
+        if (guard.shouldDeferOutboundDataItem(nodeId, dataPath)) {
+            guard.logBulkBlocked(nodeId, "sync_record:" + dataPath);
             return true;
         }
 

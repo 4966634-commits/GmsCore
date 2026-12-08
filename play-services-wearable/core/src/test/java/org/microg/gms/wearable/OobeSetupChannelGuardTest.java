@@ -39,6 +39,15 @@ public class OobeSetupChannelGuardTest {
     }
 
     @Test
+    public void bulkHoldUntilWatchReadyExplicitArm() {
+        OobeSetupChannelGuard guard = OobeSetupChannelGuard.get();
+        guard.armBulkSyncHold("peer-w", "test");
+        assertTrue(guard.shouldHoldBulkSync("peer-w"));
+        guard.markSetupWatchReady("peer-w");
+        assertFalse(guard.shouldHoldBulkSync("peer-w"));
+    }
+
+    @Test
     public void detectsReadyStatusPayload() {
         byte[] ready = new byte[] {0x08, 0x01};
         assertTrue(OobeSetupChannelGuard.payloadLooksLikeWatchReady(ready));

@@ -188,6 +188,11 @@ public class MessageHandler extends ServerMessageListener {
             wearable.getClockworkNodePreferences().setPeerNodeId(peerNodeId);
         }
 
+        if (config.role == ROLE_CLIENT
+                && (config.type == TYPE_BLUETOOTH_RFCOMM || config.type == 5)) {
+            OobeSetupChannelGuard.get().armBulkSyncHold(peerNodeId, "bt_client_connect");
+        }
+
         if (!wearable.getActiveConnections().containsKey(connect.id)) {
             wearable.onConnectReceived(getConnection(), oldConfigNodeId, connect);
         } else {

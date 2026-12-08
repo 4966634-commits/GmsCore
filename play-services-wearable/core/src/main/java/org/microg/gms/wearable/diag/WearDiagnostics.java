@@ -52,7 +52,11 @@ public final class WearDiagnostics {
     }
 
     public static void info(String message) {
-        Log.i(TAG, message);
+        try {
+            Log.i(TAG, message);
+        } catch (RuntimeException ignored) {
+            // JVM unit tests without Robolectric: android.util.Log is not mocked.
+        }
         appendRing("I " + message);
     }
 

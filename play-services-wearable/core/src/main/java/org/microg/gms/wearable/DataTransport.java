@@ -27,7 +27,9 @@ public class DataTransport {
     public enum DataSyncMode {
         SYNC_ENABLED,
         SYNC_DISABLED_UNTIL_STARTED,
-        SYNC_DISABLED_UNTIL_MESSAGE_RECEIVED
+        SYNC_DISABLED_UNTIL_MESSAGE_RECEIVED,
+        /** OOBE: no SyncStartV2 / runSync until SetupChannel READY (stock GMS ordering). */
+        SYNC_DISABLED_UNTIL_SETUP_READY
     }
 
     public final String localNodeId;
@@ -83,11 +85,14 @@ public class DataTransport {
             this.initialSyncFinished.set(false);
         }
         
-        if (effective == DataSyncMode.SYNC_ENABLED)
+        if (effective == DataSyncMode.SYNC_ENABLED) {
             sendSyncStart();
-        else
+        } else {
+            WearDiagnostics.info("oobe_lifecycle_gate_hold_transport peer=" + peerNodeId
+                    + " mode=" + effective);
             Log.d(TAG, "onConnected: SyncStart withheld, mode=" + effective
                     + " peer=" + peerNodeId);
+        }
     }
 
     public void onDisconnect() {
@@ -119,8 +124,9 @@ public class DataTransport {
             return;
         }
 
-        if (OobeSetupChannelGuard.get().shouldDeferBulkTraffic(peerNodeId)) {
-            WearDiagnostics.info("oobe_defer_sync_start peer=" + peerNodeId);
+        OobeSetupChannelGuard guard = OobeSetupChannelGuard.get();
+        if (guard.shouldHoldBulkSync(peerNodeId)) {
+            guard.logBulkBlocked(peerNodeId, "sync_start");
             wearable.networkHandler.postDelayed(this::sendSyncStart, 2_000L);
             return;
         }
@@ -165,6 +171,13 @@ public class DataTransport {
 
     public void respondToSyncStart(SyncStart syncStart) {
         synchronized (lock) {
+            if (dataSyncMode == DataSyncMode.SYNC_DISABLED_UNTIL_SETUP_READY
+                    || OobeSetupChannelGuard.get().shouldHoldBulkSync(peerNodeId)) {
+                Log.d(TAG, "respondToSyncStart: parked (OOBE hold) for " + peerNodeId);
+                pendingSyncStart = syncStart;
+                return;
+            }
+
             if (dataSyncMode == DataSyncMode.SYNC_DISABLED_UNTIL_STARTED) {
                 Log.d(TAG, "respondToSyncStart: parked (sync disabled) for " + peerNodeId);
                 pendingSyncStart = syncStart;
@@ -373,11 +386,26 @@ public class DataTransport {
 
     public void resumeSyncAfterOobeGate() {
         synchronized (lock) {
-            if (writer == null || dataSyncMode != DataSyncMode.SYNC_ENABLED) {
+            if (writer == null) {
+                return;
+            }
+            if (dataSyncMode == DataSyncMode.SYNC_DISABLED_UNTIL_SETUP_READY) {
+                dataSyncMode = DataSyncMode.SYNC_ENABLED;
+            }
+            if (dataSyncMode != DataSyncMode.SYNC_ENABLED) {
                 return;
             }
         }
+        WearDiagnostics.info("oobe_lifecycle_gate_resume_sync peer=" + peerNodeId);
         sendSyncStart();
+        SyncStart pending;
+        synchronized (lock) {
+            pending = pendingSyncStart;
+            pendingSyncStart = null;
+        }
+        if (pending != null) {
+            respondToSyncStart(pending);
+        }
     }
 
     public boolean sendDataItem(DataItemRecord record) {

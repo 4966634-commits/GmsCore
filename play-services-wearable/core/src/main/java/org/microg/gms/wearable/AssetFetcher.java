@@ -52,7 +52,9 @@ public class AssetFetcher {
             Log.d(TAG, "Connection no longer active for node: " + nodeId);
             return;
         }
-        if (OobeSetupChannelGuard.get().shouldBlockAssetFetch(nodeId)) {
+        OobeSetupChannelGuard guard = OobeSetupChannelGuard.get();
+        if (guard.shouldBlockAssetFetch(nodeId)) {
+            guard.logBulkBlocked(nodeId, "asset_fetch");
             Log.d(TAG, "fetchMissingAssets deferred for setup channel peer=" + nodeId);
             networkHandler.postDelayed(() -> fetchMissingAssets(
                     nodeId, activeConnections.get(nodeId), activeConnections, channelManager),
@@ -82,7 +84,8 @@ public class AssetFetcher {
                             + fetchCount + ", skipped=" + skippedCount + ")");
                     break;
                 }
-                if (OobeSetupChannelGuard.get().shouldBlockAssetFetch(nodeId)) {
+                if (guard.shouldBlockAssetFetch(nodeId)) {
+                    guard.logBulkBlocked(nodeId, "asset_fetch_batch");
                     Log.d(TAG, "fetchMissingAssets: setup channel gate closed batch for " + nodeId);
                     networkHandler.postDelayed(() -> fetchMissingAssets(
                             nodeId, activeConnections.get(nodeId), activeConnections, channelManager),
@@ -184,7 +187,9 @@ public class AssetFetcher {
             return;
         }
         String nodeId = connection.getPeerConnect().id;
-        if (OobeSetupChannelGuard.get().shouldBlockAssetFetch(nodeId)) {
+        OobeSetupChannelGuard guard = OobeSetupChannelGuard.get();
+        if (guard.shouldBlockAssetFetch(nodeId)) {
+            guard.logBulkBlocked(nodeId, "asset_fetch");
             Log.d(TAG, "fetchMissingAssetsForRecord deferred peer=" + nodeId);
             networkHandler.postDelayed(() -> fetchMissingAssetsForRecord(
                     connection, record, missingAssets), 2_000L);
