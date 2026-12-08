@@ -208,17 +208,8 @@ public class WearableServiceImpl extends IWearableService.Stub {
                 + " migrating=" + config.migrating);
         postMain(callbacks, () -> {
             wearable.createConnection(config);
-            if (config.address != null
-                    && (config.type == WearableImpl.TYPE_BLUETOOTH_RFCOMM || config.type == 5)) {
-                if (config.role == WearableImpl.ROLE_SERVER) {
-                    wearable.ensureInboundServerForWatch(config.address, packageName,
-                            "api_putConfig_server");
-                } else if (config.role == WearableImpl.ROLE_CLIENT
-                        && TextUtils.isEmpty(config.peerNodeId)) {
-                    wearable.ensureInboundServerForWatch(config.address, packageName,
-                            "api_putConfig_wear_proxy");
-                }
-            }
+            OobeCompanionPairingCoordinator.get().warmupConnectionTransport(
+                    wearable, config, packageName, "api_putConfig");
             wearable.enableConnection(config.name);
             callbacks.onStatus(Status.SUCCESS);
         });
@@ -251,6 +242,11 @@ public class WearableServiceImpl extends IWearableService.Stub {
         Log.d(TAG, "enableConfig: " + name);
         postMain(callbacks, () -> {
             wearable.enableConnection(name);
+            ConnectionConfiguration enabled = wearable.getConfigurationByName(name);
+            if (enabled != null) {
+                OobeCompanionPairingCoordinator.get().warmupConnectionTransport(
+                        wearable, enabled, packageName, "api_enableConfig");
+            }
             callbacks.onStatus(Status.SUCCESS);
         });
     }
@@ -367,6 +363,8 @@ public class WearableServiceImpl extends IWearableService.Stub {
                 }
 
                 wearable.updateConfiguration(toUpdate);
+                OobeCompanionPairingCoordinator.get().warmupConnectionTransport(
+                        wearable, toUpdate, packageName, "api_updateConfig");
 
                 if (syncNowEnabled) {
                     String peerId = toUpdate.peerNodeId != null ? toUpdate.peerNodeId : existing.peerNodeId;
@@ -450,6 +448,12 @@ public class WearableServiceImpl extends IWearableService.Stub {
     @Override
     public void deleteDataItemsWithFilter(IWearableCallbacks callbacks, final Uri uri, int typeFilter) throws RemoteException {
         Log.d(TAG, "deleteDataItems: " + uri);
+        if (OobeCompanionPairingCoordinator.get().shouldDeferDeleteDataItems(uri, packageName)) {
+            WearDiagnostics.info("oobe_defer_delete_data_items uri=" + uri);
+            postMain(callbacks, () -> callbacks.onDeleteDataItemsResponse(
+                    new DeleteDataItemsResponse(0, 0)));
+            return;
+        }
         this.wearable.networkHandler.post(new CallbackRunnable(callbacks) {
             @Override
             public void run(IWearableCallbacks callbacks) throws RemoteException {
@@ -1086,6 +1090,7 @@ public class WearableServiceImpl extends IWearableService.Stub {
                 callbacks.onStatus(new Status(CommonStatusCodes.DEVELOPER_ERROR));
                 return;
             }
+            OobeCompanionPairingCoordinator.get().noteSetupTelemetry(request.counterName);
             WearableLogStore.INSTANCE.counter(request.counterName, request.value, request.increment);
             callbacks.onStatus(Status.SUCCESS);
         });

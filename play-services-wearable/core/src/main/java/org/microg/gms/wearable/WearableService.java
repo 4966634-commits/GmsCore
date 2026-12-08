@@ -196,6 +196,7 @@ public class WearableService extends BaseService {
                         new ConfigurationDatabaseHelper(ctx));
                 activeWearable = wearable;
                 WearableServiceInitStatus.onServiceInitSuccess();
+                wearable.ensureOutboundSecureRfcommToBondedWatches("wear_service_init_warmup");
             } catch (Throwable t) {
                 Log.e("GmsWearSvc", "Wearable service init failed", t);
                 WearableServiceInitStatus.onServiceInitFailure(t);
@@ -247,6 +248,7 @@ public class WearableService extends BaseService {
     @Override
     public void handleServiceRequest(IGmsCallbacks callback, GetServiceRequest request, GmsService service) throws RemoteException {
         PackageUtils.getAndCheckCallingPackage(this, request.packageName);
+        OobeCompanionPairingCoordinator.get().noteCompanionWearBind(request.packageName);
 
         boolean done;
         try {

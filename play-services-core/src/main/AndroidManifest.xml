@@ -482,6 +482,15 @@
             android:name="org.microg.gms.wearable.ServiceInfoReceiver"
             android:exported="false" />
 
+        <receiver
+            android:name="org.microg.gms.wearable.WearOobeWarmupReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
         <activity
             android:name="com.google.android.gms.wearable.consent.TermsOfServiceActivity"
             android:process=":ui"
