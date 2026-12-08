@@ -516,6 +516,10 @@ public class WearableServiceImpl extends IWearableService.Stub {
     @Override
     public void sendRequestWithOptions(IWearableCallbacks callbacks, final String targetNodeId, final String path, final byte[] data, MessageOptions options) throws RemoteException {
         Log.d(TAG, "sendRequest: " + targetNodeId + " / " + path + ": " + (data == null ? null : Base64.encodeToString(data, Base64.NO_WRAP)));
+        if (PhoneSwitchingSupport.isPhoneSwitchingRpcPath(path)) {
+            WearDiagnostics.info("wear_phone_switching_feature_status rpc_out path=" + path
+                    + " node=" + targetNodeId + " caller=" + packageName);
+        }
         this.wearable.networkHandler.post(new CallbackRunnable(callbacks) {
             @Override
             public void run(IWearableCallbacks callbacks) throws RemoteException {
@@ -1246,6 +1250,19 @@ public class WearableServiceImpl extends IWearableService.Stub {
             }
             callbacks.onGetRestoreStateResponse(
                     new GetRestoreStateResponse(CommonStatusCodes.SUCCESS, state, data));
+        });
+    }
+
+    @Override
+    public void getPhoneSwitchingEnabled(IWearableCallbacks callbacks) throws RemoteException {
+        WearDiagnostics.info("wear_phone_switching_feature_status caller=" + packageName + " enabled=true");
+        postMain(callbacks, () -> {
+            try {
+                callbacks.onBooleanResponse(
+                        new BooleanResponse(CommonStatusCodes.SUCCESS, true));
+            } catch (RemoteException e) {
+                Log.w(TAG, "getPhoneSwitchingEnabled: callback failed", e);
+            }
         });
     }
 

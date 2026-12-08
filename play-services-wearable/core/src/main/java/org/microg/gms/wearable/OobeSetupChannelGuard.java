@@ -164,7 +164,8 @@ public final class OobeSetupChannelGuard {
 
     public static boolean isSetupExemptDataPath(String dataPath) {
         if (dataPath == null || dataPath.isEmpty()) return false;
-        return dataPath.contains("/setup/");
+        if (dataPath.contains("/setup/")) return true;
+        return PhoneSwitchingSupport.isPhoneSwitchingDataPath(dataPath);
     }
 
     /**
@@ -208,6 +209,28 @@ public final class OobeSetupChannelGuard {
         if (payload == null) return false;
         for (int i = 0; i < payload.length - 1; i++) {
             if (payload[i] == 0x08 && (payload[i + 1] & 0xFF) == 0x0a) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Outbound from companion on /setup/channel — {@code STATUS_START_RESUMABLE_OOBE} (11).
+     * microG only logs; does not synthesize inbound status 10.
+     */
+    public void noteSetupChannelOutbound(String peerNodeId, byte[] payload) {
+        if (peerNodeId == null || payload == null || payload.length == 0) return;
+        if (!isSetupChannelActive(peerNodeId)) return;
+        if (payloadLooksLikeStartResumableOobe(payload)) {
+            WearDiagnostics.info("oobe_status_start_resumable peer=" + peerNodeId);
+        }
+    }
+
+    static boolean payloadLooksLikeStartResumableOobe(byte[] payload) {
+        if (payload == null) return false;
+        for (int i = 0; i < payload.length - 1; i++) {
+            if (payload[i] == 0x08 && (payload[i + 1] & 0xFF) == 0x0b) {
                 return true;
             }
         }

@@ -433,9 +433,16 @@ public class WearableImpl {
         try {
             Set<String> nodes = new HashSet<>(
                     fromDataLayer != null ? fromDataLayer : Collections.<String>emptySet());
-            if (!HEYTAP_WATCH_CAPABILITY.equals(capability)
-                    || !isHeytapCompanionPackage(companionPackage)) {
+            boolean heytapWatchCap = HEYTAP_WATCH_CAPABILITY.equals(capability)
+                    && isHeytapCompanionPackage(companionPackage);
+            boolean phoneSwitchCap = PhoneSwitchingSupport.CAPABILITY_PHONE_SWITCHING.equals(capability)
+                    && isHeytapCompanionPackage(companionPackage);
+            if (!heytapWatchCap && !phoneSwitchCap) {
                 return nodes;
+            }
+            if (phoneSwitchCap) {
+                WearDiagnostics.info("oobe_resumable_oobe_capability query=phone_switching"
+                        + " data_layer_nodes=" + (fromDataLayer != null ? fromDataLayer.size() : 0));
             }
             for (String peerId : new ArrayList<>(activeConnections.keySet())) {
                 if (!TextUtils.isEmpty(peerId)) {

@@ -626,6 +626,9 @@ public class ChannelManager {
                     .build();
 
             conn.writeMessage(buildDataRootMessage(channel, dataReq));
+            if (OobeSetupChannelGuard.isSetupChannelPath(channel.channelPath)) {
+                OobeSetupChannelGuard.get().noteSetupChannelOutbound(channel.token.nodeId, data);
+            }
             return true;
         } catch (IOException e) {
             Log.e(TAG, "Failed to send channel data", e);

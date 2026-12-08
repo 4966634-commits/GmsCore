@@ -61,6 +61,8 @@ public class OobeSetupChannelGuardTest {
     public void detectsResumableReadyStatusPayload() {
         byte[] resumable = new byte[] {0x08, 0x0a};
         assertTrue(OobeSetupChannelGuard.payloadLooksLikeWatchReadyResumable(resumable));
+        byte[] startResumable = new byte[] {0x08, 0x0b};
+        assertTrue(OobeSetupChannelGuard.payloadLooksLikeStartResumableOobe(startResumable));
         OobeSetupChannelGuard guard = OobeSetupChannelGuard.get();
         guard.markSetupChannelOpen("peer-r");
         assertTrue(guard.noteSetupChannelInbound("peer-r", resumable, true));

@@ -129,8 +129,11 @@ interface IWearableService {
     void getBackupSettingsSupported(IWearableCallbacks callbacks, String nodeId) = 78;
     void getRestoreSupported(IWearableCallbacks callbacks) = 79;
     void startRestoreSession(IWearableCallbacks callbacks, in StartRestoreSessionRequest request) = 81;
-    void saveRestoreState(IWearableCallbacks callbacks, in SaveRestoreStateRequest request) = 85;
+    /** Stock GMS (ConnectionClient.getPhoneSwitchingEnabled), transaction zzas = 85. */
+    void getPhoneSwitchingEnabled(IWearableCallbacks callbacks) = 85;
     void getRestoreState(IWearableCallbacks callbacks, in GetRestoreStateRequest request) = 86;
+    /** microG-only; stock uses other slots — kept off 85 for OHealth binder compat. */
+    void saveRestoreState(IWearableCallbacks callbacks, in SaveRestoreStateRequest request) = 118;
     void getBackupEnabled(IWearableCallbacks callbacks, String nodeId) = 90;
 
     void dataSynchronizationProgressTracking(IWearableCallbacks callbacks, String peerNodeId) = 92;
