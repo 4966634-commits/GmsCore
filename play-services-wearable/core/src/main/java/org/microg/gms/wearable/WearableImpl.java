@@ -731,7 +731,7 @@ public class WearableImpl {
                 + " digest=" + record.signatureDigest);
         oobeDataSyncGate.markOemSetupReady(record.packageName, record.source);
         oobeDataSyncGate.completePendingAwaits(record.source, true);
-        publishOobePhoneLayerReadyIfNeeded(record.source);
+        ensureOobePhoneLayerReadyForPeer(record.source, "oem_data_changed");
         final DataItemRecord snapshot = record;
         Handler main = new Handler(Looper.getMainLooper());
         Runnable announce = () -> dispatchOemSetupDataChanged(snapshot);
@@ -1618,11 +1618,13 @@ public class WearableImpl {
     }
 
     /**
-     * After watch {@code /setup/oem_setup_info}, stock phone may publish a local latch so Wear OS
-     * setup can advance the {@code /setup/channel} state machine.
+     * Publishes {@code /setup/phone_layer_ready/{peer}} even when {@code oem_setup_info} is already
+     * in the DB (stock OP7 re-announce path; fix #8 for P60 stale DB).
      */
-    private void publishOobePhoneLayerReadyIfNeeded(String peerNodeId) {
+    public void ensureOobePhoneLayerReadyForPeer(String peerNodeId, String reason) {
         if (peerNodeId == null || peerNodeId.isEmpty()) return;
+        WearDiagnostics.info("oobe_phone_layer_ready_publish peer=" + peerNodeId
+                + " reason=" + (reason != null ? reason : "?"));
         try {
             String localNodeId = getLocalNodeId();
             String gmsSignature = "38918a453d07199354f8b19af05ec6562ced5788";
@@ -1634,11 +1636,16 @@ public class WearableImpl {
             DataTransport dt = peerTransports.get(peerNodeId);
             if (dt != null) {
                 dt.sendDataItem(markerRecord);
+                WearDiagnostics.info("oobe_phone_layer_ready_sent peer=" + peerNodeId
+                        + " reason=" + reason);
+            } else {
+                WearDiagnostics.info("oobe_phone_layer_ready_deferred peer=" + peerNodeId
+                        + " reason=" + reason + " note=no_transport");
             }
             WearDiagnostics.info("oobe_phone_layer_ready peer=" + peerNodeId);
         } catch (Exception e) {
             WearDiagnostics.info("oobe_phone_layer_ready_failed peer=" + peerNodeId
-                    + " err=" + e.getMessage());
+                    + " reason=" + reason + " err=" + e.getMessage());
         }
     }
 
@@ -1801,6 +1808,12 @@ public class WearableImpl {
             }
         }
         Log.d(TAG, "Returning data holder of size " + dataHolder.getCount() + " for query " + uri);
+        if (dataHolder.getCount() > 0 && "/setup/oem_setup_info".equals(uri.getPath())) {
+            String peer = uri.getHost();
+            if (peer != null && !peer.isEmpty() && !"*".equals(peer)) {
+                ensureOobePhoneLayerReadyForPeer(peer, "oem_getDataItemsByUri");
+            }
+        }
         return dataHolder;
     }
 

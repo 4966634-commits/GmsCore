@@ -254,6 +254,7 @@ public class ChannelManager {
         if (open) {
             OobeSetupChannelGuard.get().markSetupChannelOpen(peer);
             WearDiagnostics.info("oobe_setup_channel_open peer=" + peer);
+            wearable.ensureOobePhoneLayerReadyForPeer(peer, "setup_channel_lifecycle");
         } else {
             OobeSetupChannelGuard.get().markSetupChannelClosed(peer);
             WearDiagnostics.info("oobe_setup_channel_closed peer=" + peer);
@@ -388,6 +389,7 @@ public class ChannelManager {
         if (OobeSetupChannelGuard.isSetupChannelPath(path)) {
             OobeSetupChannelGuard.get().markSetupChannelOpen(nodeId);
             WearDiagnostics.info("oobe_setup_channel_open peer=" + nodeId + " phase=open_sent");
+            wearable.ensureOobePhoneLayerReadyForPeer(nodeId, "setup_channel_open_sent");
         }
     }
 
