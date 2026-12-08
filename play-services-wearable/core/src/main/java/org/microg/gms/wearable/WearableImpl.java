@@ -160,6 +160,7 @@ public class WearableImpl {
     private RpcMessageTransport rpcTransport;
     private TrustedPeersService trustedPeersService;
     private final PeerSignatureMatcher peerSignatureMatcher;
+    private final OobeDataSyncGate oobeDataSyncGate = new OobeDataSyncGate();
 
     private final Map<String, ConnectionRestrictions> nodeRestrictions = new ConcurrentHashMap<>();
 
@@ -613,6 +614,10 @@ public class WearableImpl {
         return trustedPeersService;
     }
 
+    public OobeDataSyncGate getOobeDataSyncGate() {
+        return oobeDataSyncGate;
+    }
+
     public void dispatchDataChanged(DataItemRecord record) {
         Intent intent = new Intent("com.google.android.gms.wearable.DATA_CHANGED");
         intent.setPackage(record.packageName);
@@ -715,10 +720,39 @@ public class WearableImpl {
         }
         WearDiagnostics.info("oobe_oem_setup_data_changed peer=" + record.source
                 + " digest=" + record.signatureDigest);
+        oobeDataSyncGate.markOemSetupReady(record.packageName, record.source);
+        oobeDataSyncGate.completePendingAwaits(record.source, true);
         final DataItemRecord snapshot = record;
         Handler main = new Handler(Looper.getMainLooper());
-        for (long delayMs : new long[] {150L, 600L}) {
-            main.postDelayed(() -> dispatchDataChanged(snapshot), delayMs);
+        Runnable announce = () -> dispatchOemSetupDataChanged(snapshot);
+        announce.run();
+        for (long delayMs : new long[] {150L, 600L, 1500L}) {
+            main.postDelayed(announce, delayMs);
+        }
+    }
+
+  /**
+   * Registered IWearableListener plus BIND_LISTENER proxy — companion ResumeDataItemSync
+   * often only re-reads after the proxied AppProcessWearableListenerService wake-up.
+   */
+    private void dispatchOemSetupDataChanged(DataItemRecord record) {
+        Intent intent = new Intent("com.google.android.gms.wearable.DATA_CHANGED");
+        intent.setPackage(record.packageName);
+        intent.setData(record.dataItem.uri);
+        if (!migrationController.shouldDeliverEvents(record.packageName, record.source)) {
+            Log.d(TAG, "Suppressing OEM DATA_CHANGED for " + record.packageName
+                    + " from migrating node " + record.source);
+            return;
+        }
+        invokeListeners(intent, l -> l.onDataChanged(record.toEventDataHolder()));
+        try {
+            IWearableListener proxy = RemoteListenerProxy.get(context, intent,
+                    IWearableListener.class, "com.google.android.gms.wearable.BIND_LISTENER");
+            if (proxy != null) {
+                proxy.onDataChanged(record.toEventDataHolder());
+            }
+        } catch (RemoteException e) {
+            Log.w(TAG, "OEM DATA_CHANGED proxy delivery failed", e);
         }
     }
 
@@ -1679,6 +1713,32 @@ public class WearableImpl {
                     break;
                 }
                 alt.close();
+            }
+        }
+        if (dataHolder.getCount() == 0 && "/setup/oem_setup_info".equals(uri.getPath())
+                && uri.getHost() != null) {
+            DataHolder hostAgnostic = queryDataHolderByDigest(
+                    Uri.parse("wear://*/setup/oem_setup_info"), packageName, firstSignature);
+            if (hostAgnostic.getCount() == 0) {
+                hostAgnostic.close();
+                for (String altDigest : WearCompanionPeerCerts.knownWatchPeerSha1ForPackage(packageName)) {
+                    if (altDigest.equalsIgnoreCase(firstSignature)) continue;
+                    hostAgnostic = queryDataHolderByDigest(
+                            Uri.parse("wear://*/setup/oem_setup_info"), packageName, altDigest);
+                    if (hostAgnostic.getCount() > 0) {
+                        dataHolder.close();
+                        dataHolder = hostAgnostic;
+                        WearDiagnostics.info("getDataItemsByUri_oem_host_wildcard uri=" + uri
+                                + " digest=" + altDigest);
+                        break;
+                    }
+                    hostAgnostic.close();
+                }
+            } else {
+                dataHolder.close();
+                dataHolder = hostAgnostic;
+                WearDiagnostics.info("getDataItemsByUri_oem_host_wildcard uri=" + uri
+                        + " digest=" + firstSignature);
             }
         }
         Log.d(TAG, "Returning data holder of size " + dataHolder.getCount() + " for query " + uri);

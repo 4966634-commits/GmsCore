@@ -134,6 +134,10 @@ interface IWearableService {
     void getBackupEnabled(IWearableCallbacks callbacks, String nodeId) = 90;
 
     void dataSynchronizationProgressTracking(IWearableCallbacks callbacks, String peerNodeId) = 92;
+    /** Stock GMS IWearableService (ConnectionClient.awaitDataSyncCompletion). */
+    void awaitDataSyncCompletion(IWearableCallbacks callbacks, String peerNodeId) = 93;
+    /** Stock GMS IWearableService (ConnectionClient.flushBatchedData). */
+    void flushBatchedData(IWearableCallbacks callbacks, String peerNodeId) = 103;
 
     // eSIM
     void getEapId(IWearableCallbacks callbacks, int subscriptionId) = 60;
@@ -164,10 +168,10 @@ interface IWearableService {
     // Consent / terms
     void getConsentStatus(IWearableCallbacks callbacks) = 64;
     void addAccountToConsent(IWearableCallbacks callbacks, in AddAccountToConsentRequest request) = 65;
-    void acceptTerms(IWearableCallbacks callbacks, in AcceptTermsRequest request) = 93;
+    void acceptTerms(IWearableCallbacks callbacks, in AcceptTermsRequest request) = 116;
     void recordTermConsent(IWearableCallbacks callbacks, in RecordTermConsentRequest request) = 94;
     void getTerms(IWearableCallbacks callbacks, int i) = 95;
-    void getConsentStatusForRequest(IWearableCallbacks callbacks, in ConsentStatusRequest request) = 103;
+    void getConsentStatusForRequest(IWearableCallbacks callbacks, in ConsentStatusRequest request) = 117;
     void recordSwaadlOptIn(IWearableCallbacks callbacks) = 83;
 
     // deprecated Connection

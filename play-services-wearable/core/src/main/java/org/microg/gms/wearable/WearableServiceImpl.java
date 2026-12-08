@@ -1297,6 +1297,53 @@ public class WearableServiceImpl extends IWearableService.Stub {
     }
 
     @Override
+    public void awaitDataSyncCompletion(IWearableCallbacks callbacks, String peerNodeId) throws RemoteException {
+        WearDiagnostics.info("api_awaitDataSyncCompletion caller=" + packageName + " peer=" + peerNodeId);
+        if (TextUtils.isEmpty(peerNodeId)) {
+            callbacks.onStatus(new Status(CommonStatusCodes.ERROR, "peerNodeId cannot be empty"));
+            return;
+        }
+        OobeDataSyncGate gate = wearable.getOobeDataSyncGate();
+        if (gate.isOemSetupReady(packageName, peerNodeId)
+                || gate.probeOemSetupInDatabase(wearable, packageName, peerNodeId)) {
+            gate.markOemSetupReady(packageName, peerNodeId);
+            postStatus(callbacks, "awaitDataSyncCompletion", CommonStatusCodes.SUCCESS);
+            return;
+        }
+        gate.registerAwait(peerNodeId, callbacks, () ->
+                postStatus(callbacks, "awaitDataSyncCompletion", CommonStatusCodes.TIMEOUT));
+        wearable.networkHandler.post(() -> {
+            try {
+                dataSynchronizationProgressTracking(new BaseWearableCallbacks() {
+                    @Override
+                    public void onStatus(Status status) {
+                        if (status != null && status.isSuccess()) {
+                            gate.completePendingAwaits(peerNodeId, true);
+                        }
+                    }
+                }, peerNodeId);
+            } catch (RemoteException e) {
+                Log.w(TAG, "awaitDataSyncCompletion: progress tracking failed", e);
+            }
+        });
+    }
+
+    @Override
+    public void flushBatchedData(IWearableCallbacks callbacks, String peerNodeId) throws RemoteException {
+        WearDiagnostics.info("api_flushBatchedData caller=" + packageName + " peer=" + peerNodeId);
+        if (TextUtils.isEmpty(peerNodeId)) {
+            callbacks.onStatus(new Status(CommonStatusCodes.ERROR, "peerNodeId cannot be empty"));
+            return;
+        }
+        wearable.networkHandler.post(new CallbackRunnable(callbacks) {
+            @Override
+            public void run(IWearableCallbacks callbacks) throws RemoteException {
+                postStatus(callbacks, "flushBatchedData", CommonStatusCodes.SUCCESS);
+            }
+        });
+    }
+
+    @Override
     public void dataSynchronizationProgressTracking(IWearableCallbacks callbacks, String peerNodeId) throws RemoteException {
         Log.d(TAG, "dataSynchronizationProgressTracking: peer=" + peerNodeId);
 
