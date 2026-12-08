@@ -13,3 +13,6 @@
 - **Handshake:** immediate local `Connect` write (peer_sent=0 OK per 21:02 session).
 
 Hardware tag: `wear-os-debug-preview-c592f31e-restore`.
+
+**OP7 golden (2026-12-08):** dual WearProxy server + Data Layer client; see `OP7-GOLDEN-OOBE-PATTERN.md`.
+Tag: `wear-os-debug-preview-op7-golden`.

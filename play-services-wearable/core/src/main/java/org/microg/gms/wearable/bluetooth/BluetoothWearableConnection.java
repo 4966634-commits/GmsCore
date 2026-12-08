@@ -48,6 +48,7 @@ public class BluetoothWearableConnection extends WearableConnection {
     private final String rfcommOpenMethod;
     private String peerNodeId;
     private boolean handshakeComplete = false;
+    private volatile String lastHandshakeError;
     private volatile Thread readerThread;
 
     public BluetoothWearableConnection(BluetoothSocket socket,
@@ -113,6 +114,7 @@ public class BluetoothWearableConnection extends WearableConnection {
                     "err=" + e.getMessage() + " rfcomm=" + rfcommOpenMethod);
             WearHandshakeDiagnostics.stage(address, "failed",
                     "prep err=" + e.getMessage() + " rfcomm=" + rfcommOpenMethod);
+            lastHandshakeError = e.getMessage();
             return false;
         }
 
@@ -144,6 +146,7 @@ public class BluetoothWearableConnection extends WearableConnection {
             return true;
 
         } catch (IOException e) {
+            lastHandshakeError = e.getMessage();
             String addr = socket.getRemoteDevice().getAddress();
             WearRfcommTiming.logSocketEnd(addr, "handshake_failed",
                     "err=" + e.getMessage() + " rfcomm=" + rfcommOpenMethod);
@@ -170,6 +173,10 @@ public class BluetoothWearableConnection extends WearableConnection {
 
     public boolean isHandshakeComplete() {
         return handshakeComplete;
+    }
+
+    public String getLastHandshakeError() {
+        return lastHandshakeError;
     }
 
     @Override

@@ -96,6 +96,7 @@ public final class WearDiagnosticsExporter {
         sb.append("generated: ").append(stamp).append('\n');
         sb.append("gms_build_git_sha: ").append(readWearBuildShaFromApkMeta(app)).append('\n');
         sb.append("gms_restore_base: c592f31e\n");
+        sb.append("gms_op7_golden_pattern: true\n");
         sb.append("gms_package: ").append(app.getPackageName()).append('\n');
         WearableServiceInitStatus.ensureInitialized(app);
         WearableServiceInitStatus.WearableImplActive serviceState =

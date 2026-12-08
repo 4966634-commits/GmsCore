@@ -208,6 +208,17 @@ public class WearableServiceImpl extends IWearableService.Stub {
                 + " migrating=" + config.migrating);
         postMain(callbacks, () -> {
             wearable.createConnection(config);
+            if (config.address != null
+                    && (config.type == WearableImpl.TYPE_BLUETOOTH_RFCOMM || config.type == 5)) {
+                if (config.role == WearableImpl.ROLE_SERVER) {
+                    wearable.ensureInboundServerForWatch(config.address, packageName,
+                            "api_putConfig_server");
+                } else if (config.role == WearableImpl.ROLE_CLIENT
+                        && TextUtils.isEmpty(config.peerNodeId)) {
+                    wearable.ensureInboundServerForWatch(config.address, packageName,
+                            "api_putConfig_wear_proxy");
+                }
+            }
             wearable.enableConnection(config.name);
             callbacks.onStatus(Status.SUCCESS);
         });

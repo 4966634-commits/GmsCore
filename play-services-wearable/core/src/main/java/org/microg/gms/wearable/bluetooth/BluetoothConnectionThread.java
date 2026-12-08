@@ -54,6 +54,7 @@ public class BluetoothConnectionThread extends Thread implements Closeable {
     private final BluetoothAdapter btAdapter;
     private final BluetoothDevice btDevice;
     private final WearableImpl wearableImpl;
+    private volatile String lastConnectError;
     private final ScheduledExecutorService executor;
 
     private final WakeLockManager wakeLockManager;
@@ -149,11 +150,17 @@ public class BluetoothConnectionThread extends Thread implements Closeable {
                 try {
                     connect();
                     retryStrategy.reset();
+                    lastConnectError = null;
 
                 } catch (IOException e) {
+                    lastConnectError = e.getMessage();
                     Log.w(TAG, "Connection failed: " + e.getMessage());
                     WearDiagnostics.info("rfcomm_outbound_failed address=" + config.address
                             + " error=" + e.getMessage());
+                    if (WearRfcommClientRaceRetry.shouldFastRetry(config, lastConnectError)) {
+                        WearRfcommHandshakeBackoff.reset(config.address);
+                        immediateRetry.set(true);
+                    }
                 } catch (InterruptedException e) {
                     Log.d(TAG, "Connection interrupted");
                     if (!running.get()) break;
@@ -247,8 +254,15 @@ public class BluetoothConnectionThread extends Thread implements Closeable {
         wearableConnection = btConn;
 
         if (!btConn.handshake(context)) {
-            WearRfcommHandshakeBackoff.recordHandshakeFailure(config.address);
-            throw new IOException("Bluetooth handshake failed");
+            String hsErr = btConn.getLastHandshakeError();
+            lastConnectError = hsErr != null ? hsErr : "Bluetooth handshake failed";
+            if (WearRfcommClientRaceRetry.shouldFastRetry(config, lastConnectError)) {
+                WearRfcommHandshakeBackoff.reset(config.address);
+                immediateRetry.set(true);
+            } else {
+                WearRfcommHandshakeBackoff.recordHandshakeFailure(config.address);
+            }
+            throw new IOException(lastConnectError);
         }
         WearRfcommHandshakeBackoff.reset(config.address);
 
@@ -345,6 +359,19 @@ public class BluetoothConnectionThread extends Thread implements Closeable {
 
         if (immediateRetry.getAndSet(false)) {
             Log.d(TAG, "Immediate retry requested");
+            if (WearRfcommClientRaceRetry.isRaceError(lastConnectError)
+                    || WearRfcommClientRaceRetry.isOobeClientConfig(config)) {
+                useThreadSleepForRetry(WearRfcommClientRaceRetry.RETRY_DELAY_MS);
+                lastConnectError = null;
+            }
+            wakeLockManager.acquire("retry", 60_000);
+            return;
+        }
+
+        if (WearRfcommClientRaceRetry.isOobeClientConfig(config)
+                && WearRfcommClientRaceRetry.isRaceError(lastConnectError)) {
+            useThreadSleepForRetry(WearRfcommClientRaceRetry.RETRY_DELAY_MS);
+            lastConnectError = null;
             wakeLockManager.acquire("retry", 60_000);
             return;
         }

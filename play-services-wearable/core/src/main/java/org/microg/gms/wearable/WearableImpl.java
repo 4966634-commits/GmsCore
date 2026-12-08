@@ -521,11 +521,10 @@ public class WearableImpl {
     }
 
     /**
-     * Phone ROLE_SERVER on WearableBt (#3204) so the watch can open inbound RFCOMM during OOBE.
-     * OHealth/stock GMS normally {@code putConfig} this; we auto-add if missing after bond.
+     * WearProxy (OHealth): phone ROLE_SERVER on WearableBt UUID (#3204); watch dials in (OP7 golden).
      */
     @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
-    private void ensureInboundServerForWatch(String watchAddress, String companionPackage,
+    public void ensureInboundServerForWatch(String watchAddress, String companionPackage,
             String reason) {
         if (TextUtils.isEmpty(watchAddress)) return;
         ConnectionConfiguration existing = getConfigurationByName("server");
@@ -549,12 +548,19 @@ public class WearableImpl {
             return;
         }
         String pkg = companionPackage != null ? companionPackage : context.getPackageName();
+        int serverType = TYPE_BLUETOOTH_RFCOMM;
+        ConnectionConfiguration clientCfg = getConfigurationByAddressAndRole(watchAddress,
+                ROLE_CLIENT);
+        if (clientCfg != null && clientCfg.type == 5) {
+            serverType = 5;
+        }
         ConnectionConfiguration server = new ConnectionConfiguration(
-                "server", watchAddress, TYPE_BLUETOOTH_RFCOMM, ROLE_SERVER, true,
+                "server", watchAddress, serverType, ROLE_SERVER, true,
                 false, null, true, null, pkg, 0, null, false, true, null,
-                true, null, 0, 0);
+                true, null, 0, 35);
         WearDiagnostics.info("pairing_auto_server_config reason=" + reason + " watch_address="
-                + watchAddress + " package=" + pkg);
+                + watchAddress + " package=" + pkg + " type=" + serverType
+                + " wear_proxy_listen=true");
         createConnection(server);
         enableConnection(server.name);
     }
