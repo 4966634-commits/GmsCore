@@ -12,6 +12,7 @@ import com.google.android.gms.wearable.internal.GetChannelOutputStreamResponse;
 import com.google.android.gms.wearable.internal.IWearableCallbacks;
 
 import org.microg.gms.wearable.OobeSetupChannelGuard;
+import org.microg.gms.wearable.setup.OobeSetupChannelConnectionInfoRelay;
 import org.microg.gms.wearable.WearableConnection;
 import org.microg.gms.wearable.WearableImpl;
 import org.microg.gms.wearable.diag.WearDiagnostics;
@@ -70,6 +71,7 @@ public class ChannelManager {
     private final EnumMap<ChannelAssetApiEnum, ChannelCallbacks> callbacksMap =
             new EnumMap<>(ChannelAssetApiEnum.class);
     public final TrustedPeersService trustedPeers;
+    private final OobeSetupChannelConnectionInfoRelay setupConnectionInfoRelay;
 
     private final Runnable processingLoop = new Runnable() {
         @Override
@@ -115,6 +117,7 @@ public class ChannelManager {
         this.random = new Random();
         this.transport = new ChannelTransport();
         this.trustedPeers = trustedPeers;
+        this.setupConnectionInfoRelay = new OobeSetupChannelConnectionInfoRelay(this);
     }
 
     public WearableImpl getWearable() {
@@ -255,6 +258,7 @@ public class ChannelManager {
             OobeSetupChannelGuard.get().markSetupChannelOpen(peer);
             WearDiagnostics.info("oobe_setup_channel_open peer=" + peer);
             wearable.ensureOobePhoneLayerReadyForPeer(peer, "setup_channel_lifecycle");
+            setupConnectionInfoRelay.onSetupChannelOpened(channel);
         } else {
             OobeSetupChannelGuard.get().markSetupChannelClosed(peer);
             WearDiagnostics.info("oobe_setup_channel_closed peer=" + peer);
@@ -788,5 +792,9 @@ public class ChannelManager {
 
     public Handler getHandler() {
         return handler;
+    }
+
+    public void onSetupChannelInbound(ChannelStateMachine channel, String peerNodeId, byte[] data) {
+        setupConnectionInfoRelay.onSetupChannelInbound(channel, peerNodeId, data);
     }
 }

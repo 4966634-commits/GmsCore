@@ -52,6 +52,7 @@ public class OnChannelDataTask extends ChannelTask {
             WearDiagnostics.info("oobe_setup_channel_data_in peer=" + sourceNodeId
                     + " bytes=" + payloadSize + " final=" + isFinal);
             OobeSetupChannelGuard.get().noteSetupChannelInbound(sourceNodeId, data, isFinal);
+            channelManager.onSetupChannelInbound(channel, sourceNodeId, data);
         }
         long requestId = header.requestId;
 

@@ -27,6 +27,8 @@ public final class OobeSetupChannelGuard {
     private final ConcurrentHashMap<String, Long> awaitingWatchReadySince = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, Boolean> watchReadyConfirmed = new ConcurrentHashMap<>();
     private final AtomicInteger bulkBlockLogCounter = new AtomicInteger();
+    private final ConcurrentHashMap<String, AtomicInteger> setupChannelDataInCount =
+            new ConcurrentHashMap<>();
 
     private volatile String oobePeerId;
     private volatile long oobeStartedAtMs;
@@ -173,6 +175,12 @@ public final class OobeSetupChannelGuard {
         if (!isSetupChannelActive(peerNodeId) && !isAwaitingWatchReady(peerNodeId)) {
             return false;
         }
+        recordSetupChannelDataIn(peerNodeId, payload.length);
+        if (payloadLooksLikeWatchReadyResumable(payload)) {
+            WearDiagnostics.info("oobe_status_ready_resumable peer=" + peerNodeId);
+            markSetupWatchReady(peerNodeId);
+            return true;
+        }
         if (payloadLooksLikeWatchReady(payload)) {
             markSetupWatchReady(peerNodeId);
             return true;
@@ -195,6 +203,26 @@ public final class OobeSetupChannelGuard {
         return false;
     }
 
+    /** {@code STATUS_READY_RESUMABLE_OOBE} (10) in nested {@code zzakd}. */
+    static boolean payloadLooksLikeWatchReadyResumable(byte[] payload) {
+        if (payload == null) return false;
+        for (int i = 0; i < payload.length - 1; i++) {
+            if (payload[i] == 0x08 && (payload[i + 1] & 0xFF) == 0x0a) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    void recordSetupChannelDataIn(String peerNodeId, int bytes) {
+        if (peerNodeId == null) return;
+        int count = setupChannelDataInCount
+                .computeIfAbsent(peerNodeId, k -> new AtomicInteger())
+                .incrementAndGet();
+        WearDiagnostics.info("oobe_setup_channel_data_in_count peer=" + peerNodeId
+                + " count=" + count + " lastBytes=" + bytes);
+    }
+
     public static boolean isSetupChannelPath(String path) {
         return SETUP_CHANNEL_PATH.equals(path);
     }
@@ -206,6 +234,7 @@ public final class OobeSetupChannelGuard {
         awaitingWatchReadySince.clear();
         watchReadyConfirmed.clear();
         bulkBlockLogCounter.set(0);
+        setupChannelDataInCount.clear();
         oobePeerId = null;
         oobeStartedAtMs = 0L;
         watchReadyRelease = null;
