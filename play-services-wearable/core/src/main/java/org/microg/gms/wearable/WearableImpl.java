@@ -696,7 +696,30 @@ public class WearableImpl {
                     + " from migrating node " + record.source);
         }
 
+        maybeReannounceOemSetupInfoToCompanion(record);
+
         return record;
+    }
+
+    /**
+     * Stock GMS reliably wakes ResumeDataItemSync / OOBE listeners when {@code /setup/oem_setup_info}
+     * lands. During the initial data-layer flood, bind/unbind churn on AppProcessWearableListenerService
+     * can drop a single DATA_CHANGED; re-dispatch like stock batch completion.
+     */
+    private void maybeReannounceOemSetupInfoToCompanion(DataItemRecord record) {
+        if (record.deleted || record.dataItem == null || record.dataItem.path == null) return;
+        if (!"/setup/oem_setup_info".equals(record.dataItem.path)) return;
+        if (!"com.heytap.health.international".equals(record.packageName)
+                && !"com.heytap.health".equals(record.packageName)) {
+            return;
+        }
+        WearDiagnostics.info("oobe_oem_setup_data_changed peer=" + record.source
+                + " digest=" + record.signatureDigest);
+        final DataItemRecord snapshot = record;
+        Handler main = new Handler(Looper.getMainLooper());
+        for (long delayMs : new long[] {150L, 600L}) {
+            main.postDelayed(() -> dispatchDataChanged(snapshot), delayMs);
+        }
     }
 
     private Asset prepareAsset(String packageName, Asset asset) {
@@ -1425,6 +1448,7 @@ public class WearableImpl {
             return;
         }
 
+        boolean deliveredToRegistered = false;
         List<ListenerInfo> registered = listeners.get(target);
         if (registered != null) {
             for (ListenerInfo info : registered) {
@@ -1433,6 +1457,7 @@ public class WearableImpl {
 
                 try {
                     invoker.invoke(info.listener);
+                    deliveredToRegistered = true;
                 } catch (RemoteException e) {
                     Log.w(TAG, "invokeListenersForPackage: Registered listener at package " + target
                             + " failed, removed", e);
@@ -1445,7 +1470,7 @@ public class WearableImpl {
             }
         }
 
-        if (intent != null) {
+        if (intent != null && !deliveredToRegistered) {
             try {
                 invoker.invoke(
                         RemoteListenerProxy.get(context, intent,
@@ -1477,6 +1502,9 @@ public class WearableImpl {
     }
 
     public void invokeListeners(@Nullable Intent intent, ListenerInvoker invoker) {
+        final String intentPackage = intent != null ? intent.getPackage() : null;
+        boolean deliveredToIntentPackage = false;
+
         for (String packageName : new ArrayList<>(listeners.keySet())) {
             List<ListenerInfo> listeners = this.listeners.get(packageName);
             if (listeners == null) continue;
@@ -1490,6 +1518,9 @@ public class WearableImpl {
                 if (filterMatched || listeners.get(i).filters.length == 0) {
                     try {
                         invoker.invoke(listeners.get(i).listener);
+                        if (intentPackage != null && intentPackage.equals(packageName)) {
+                            deliveredToIntentPackage = true;
+                        }
                     } catch (RemoteException e) {
                         Log.w(TAG, "Registered listener at package " + packageName + " failed, removing.");
                         listeners.remove(i);
@@ -1501,7 +1532,7 @@ public class WearableImpl {
                 this.listeners.remove(packageName);
             }
         }
-        if (intent != null) {
+        if (intent != null && !deliveredToIntentPackage) {
             try {
                 invoker.invoke(RemoteListenerProxy.get(context, intent, IWearableListener.class, "com.google.android.gms.wearable.BIND_LISTENER"));
             } catch (RemoteException e) {
@@ -1635,10 +1666,29 @@ public class WearableImpl {
         } catch (Exception e) {
             return null;
         }
-        Cursor dataHolderItems = nodeDatabase.getDataItemsForDataHolderByHostAndPath(packageName, firstSignature, fixHost(uri.getHost(), false), uri.getPath());
-        DataHolder dataHolder = new DataHolder(dataHolderItems, 0, null);
+        DataHolder dataHolder = queryDataHolderByDigest(uri, packageName, firstSignature);
+        if (dataHolder.getCount() == 0) {
+            for (String altDigest : WearCompanionPeerCerts.knownWatchPeerSha1ForPackage(packageName)) {
+                if (altDigest.equalsIgnoreCase(firstSignature)) continue;
+                DataHolder alt = queryDataHolderByDigest(uri, packageName, altDigest);
+                if (alt.getCount() > 0) {
+                    dataHolder.close();
+                    dataHolder = alt;
+                    WearDiagnostics.info("getDataItemsByUri_digest_fallback uri=" + uri
+                            + " package=" + packageName + " digest=" + altDigest);
+                    break;
+                }
+                alt.close();
+            }
+        }
         Log.d(TAG, "Returning data holder of size " + dataHolder.getCount() + " for query " + uri);
         return dataHolder;
+    }
+
+    private DataHolder queryDataHolderByDigest(Uri uri, String packageName, String signatureDigest) {
+        Cursor dataHolderItems = nodeDatabase.getDataItemsForDataHolderByHostAndPath(
+                packageName, signatureDigest, fixHost(uri.getHost(), false), uri.getPath());
+        return new DataHolder(dataHolderItems, 0, null);
     }
 
     public synchronized void addListener(String packageName, IWearableListener listener, IntentFilter[] filters) {

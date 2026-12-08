@@ -33,6 +33,16 @@ public class WearCompanionPeerCertsTest {
                 WearCompanionPeerCerts.OHEALTH_INTERNATIONAL_WATCH_DATALAYER_SHA1));
     }
 
+    /** Digests probowane przez getDataItemsByUriAsHolder gdy pierwsze zapytanie (installed) zwraca 0. */
+    @Test
+    public void ohealthKnownDigestsIncludeStockAndWatchDataLayerForFallbackRead() {
+        java.util.Set<String> known = WearCompanionPeerCerts.knownWatchPeerSha1ForPackage(
+                "com.heytap.health.international");
+        assertTrue(known.contains(WearCompanionPeerCerts.OHEALTH_INTERNATIONAL_STOCK_SHA1));
+        assertTrue(known.contains(WearCompanionPeerCerts.OHEALTH_INTERNATIONAL_WATCH_DATALAYER_SHA1));
+        assertEquals(2, known.size());
+    }
+
     @Test
     public void wireSha1StillUsesStockForInstalledCompanionDigest() {
         assertEquals(WearCompanionPeerCerts.OHEALTH_INTERNATIONAL_STOCK_SHA1,
