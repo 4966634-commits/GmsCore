@@ -33,7 +33,10 @@ jobs:
       - name: Collect APK and GATE
         id: artifact
         run: |
-          APK=$(find play-services-core/build/outputs/apk -name '*-hw.apk' -path '*mapboxHuawei*Debug*' | head -1)
+          APK=$(find play-services-core/build/outputs/apk/mapboxHuawei -name 'com.google.android.gms*-hw.apk' 2>/dev/null | head -1)
+          if test -z "$APK"; then
+            APK=$(find play-services-core/build/outputs/apk -name '*-hw.apk' | head -1)
+          fi
           test -n "$APK"
           cp "$APK" com.google.android.gms-hw-debug.apk
           SHA256=$(sha256sum com.google.android.gms-hw-debug.apk | awk '{print $1}')
