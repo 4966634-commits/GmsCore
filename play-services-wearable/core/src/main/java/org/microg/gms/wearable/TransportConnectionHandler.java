@@ -6,7 +6,9 @@ import com.google.android.gms.wearable.ConnectionConfiguration;
 import com.google.android.gms.wearable.internal.NodeParcelable;
 
 import org.microg.gms.wearable.bluetooth.BluetoothWearableConnection;
+
 import static org.microg.gms.wearable.WearableImpl.ROLE_SERVER;
+
 import org.microg.gms.wearable.proto.Connect;
 import org.microg.gms.wearable.proto.ControlMessage;
 import org.microg.gms.wearable.proto.MessagePiece;
@@ -55,7 +57,8 @@ public class TransportConnectionHandler {
                 String fromNode = WearRePinDataLayerHelper.resolveMigratingFromForHandshake(
                         wearable, config);
                 if (fromNode == null) {
-                    fromNode = wearable.getClockworkNodePreferences().getPeerNodeId();
+                    Log.e(TAG, "handle: migration missing legacy phone node id");
+                    return;
                 }
                 if (!migrationController.startPhoneSwitchMigration(
                         config.nodeId != null ? config.nodeId : "?", fromNode
@@ -91,7 +94,7 @@ public class TransportConnectionHandler {
             config.peerNodeId = peerNodeId;
             config.connected = true;
 
-            if (config.role == ROLE_SERVER && config.address != null) {
+            if (config.role == ROLE_SERVER) {
                 wearable.mirrorClientTransportConnected(config.address, peerNodeId);
             }
 

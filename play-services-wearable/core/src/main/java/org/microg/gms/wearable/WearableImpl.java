@@ -575,7 +575,7 @@ public class WearableImpl {
                 "server", watchAddress, serverType, ROLE_SERVER, true,
                 false, null, true, null, pkg, 0, null, false, true, null,
                 true, null, 0, 35);
-        WearRePinDataLayerHelper.maybeApplyRePinMigration(server, context);
+        WearRePinDataLayerHelper.maybeApplyRePinMigration(server, context, this);
         WearDiagnostics.info("pairing_auto_server_config reason=" + reason + " watch_address="
                 + watchAddress + " package=" + pkg + " type=" + serverType
                 + " wear_proxy_listen=true migrating=" + server.migrating);
@@ -592,7 +592,7 @@ public class WearableImpl {
         if (client == null) {
             client = getConfigurationByName(watchAddress);
             if (client == null || client.role != ROLE_CLIENT) {
-                WearDiagnostics.info("fix12_mirror_client_skip address=" + watchAddress
+                WearDiagnostics.info("fix13_mirror_client_skip address=" + watchAddress
                         + " reason=no_client_config");
                 return;
             }
@@ -602,9 +602,9 @@ public class WearableImpl {
         try {
             updateConfiguration(client);
         } catch (Exception e) {
-            Log.w(TAG, "fix12_mirror_client update failed: " + e.getMessage());
+            Log.w(TAG, "fix13_mirror_client update failed: " + e.getMessage());
         }
-        WearDiagnostics.info("fix12_mirror_client_connected address=" + watchAddress
+        WearDiagnostics.info("fix13_mirror_client_connected address=" + watchAddress
                 + " peer=" + peerNodeId);
     }
 
@@ -619,8 +619,9 @@ public class WearableImpl {
             return;
         }
         networkHandler.post(() -> {
-            if (org.microg.gms.wearable.bluetooth.WearRfcommOutboundDefer.shouldDeferOutbound(address)) {
-                WearDiagnostics.info("fix12_outbound_deferred address=" + address
+            if (org.microg.gms.wearable.bluetooth.WearRfcommOutboundDefer.shouldDeferOutbound(
+                    address)) {
+                WearDiagnostics.info("fix13_outbound_deferred address=" + address
                         + " reason=" + reason);
                 return;
             }
@@ -641,7 +642,7 @@ public class WearableImpl {
                         + " (need ROLE_CLIENT)");
                 return;
             }
-            WearRePinDataLayerHelper.maybeApplyRePinMigration(config, context);
+            WearRePinDataLayerHelper.maybeApplyRePinMigration(config, context, this);
             WearDiagnostics.info("fix11_outbound_client address=" + address + " reason=" + reason
                     + " name=" + config.name + " migrating=" + config.migrating);
             if (bluetoothClient == null) {

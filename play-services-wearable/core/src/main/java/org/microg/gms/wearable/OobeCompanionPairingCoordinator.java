@@ -92,11 +92,12 @@ public final class OobeCompanionPairingCoordinator {
             wearable.ensureInboundServerForWatch(config.address, callerPackage,
                     reason + "_wear_proxy");
         }
-        armGoogleWearDataLayerOutbound(wearable, config, callerPackage, reason);
+        if (config.role == WearableImpl.ROLE_CLIENT) {
+            armGoogleWearDataLayerOutbound(wearable, config, callerPackage, reason);
+        }
         if (isHeytapCompanion(callerPackage)) {
             companionSetupActive.set(true);
             setupMarkedAtMs.compareAndSet(0L, System.currentTimeMillis());
-            wearable.armOutboundForBondedWatchesIfNeeded(callerPackage, reason + "_heytap");
         }
     }
 
@@ -107,6 +108,9 @@ public final class OobeCompanionPairingCoordinator {
     void armGoogleWearDataLayerOutbound(WearableImpl wearable, ConnectionConfiguration config,
             String callerPackage, String reason) {
         if (wearable == null || config == null || TextUtils.isEmpty(config.address)) {
+            return;
+        }
+        if (RePinTransportPolicy.suppressArmOutboundOnPutConfig(wearable, config, callerPackage)) {
             return;
         }
         String outboundReason = reason + "_outbound";

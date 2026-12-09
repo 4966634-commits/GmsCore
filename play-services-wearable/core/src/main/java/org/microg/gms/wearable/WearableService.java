@@ -28,7 +28,6 @@ import android.os.IBinder;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.RemoteException;
-import android.net.Uri;
 import android.util.Log;
 
 import androidx.annotation.RequiresPermission;
@@ -185,7 +184,6 @@ public class WearableService extends BaseService {
         WearableServiceInitStatus.ensureInitialized(this);
         WearableServiceInitStatus.onServiceCreateBegin();
         WearDiagnostics.ensureInitialized(this);
-        warmupHuaweiDifferentiatedSignature();
         createNotificationChannel();
         initThread = new HandlerThread("WearableServiceInit");
         initThread.start();
@@ -206,17 +204,6 @@ public class WearableService extends BaseService {
                 ready.countDown();
             }
         });
-    }
-
-    private void warmupHuaweiDifferentiatedSignature() {
-        try {
-            getContentResolver().call(
-                    Uri.parse("content://" + getPackageName() + ".signature.diff.init"),
-                    "warmup", null, null);
-            WearDiagnostics.info("gmail_fake_signature_warmup requested");
-        } catch (Exception e) {
-            WearDiagnostics.info("gmail_fake_signature_warmup skipped err=" + e.getMessage());
-        }
     }
 
     private void createNotificationChannel() {

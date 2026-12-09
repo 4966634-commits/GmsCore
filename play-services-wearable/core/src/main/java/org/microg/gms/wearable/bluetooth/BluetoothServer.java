@@ -279,11 +279,10 @@ public class BluetoothServer implements Closeable {
                 try {
                     Log.d(TAG, "Handling connection from " + clientSocket.getRemoteDevice().getAddress());
 
-                    String localNodeId = wearable.getLocalNodeId();
-
-                    WearRePinDataLayerHelper.maybeApplyRePinMigration(config, context);
+                    WearRePinDataLayerHelper.maybeApplyRePinMigration(config, context, wearable);
                     String migratingFrom = WearRePinDataLayerHelper.resolveMigratingFromForHandshake(
                             wearable, config);
+
                     BluetoothWearableConnection connection = new BluetoothWearableConnection(
                             clientSocket,
                             new ConnectHandshake.LocalIdentity(

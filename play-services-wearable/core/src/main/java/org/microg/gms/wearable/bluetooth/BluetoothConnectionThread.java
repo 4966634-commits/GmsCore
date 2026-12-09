@@ -25,8 +25,8 @@ import org.microg.gms.wearable.diag.WearRfcommAclMonitor;
 import org.microg.gms.wearable.diag.WearRfcommTiming;
 import org.microg.gms.wearable.ConnectHandshake;
 import org.microg.gms.wearable.MessageHandler;
-import org.microg.gms.wearable.WearRePinDataLayerHelper;
 import org.microg.gms.wearable.TransportConnectionHandler;
+import org.microg.gms.wearable.WearRePinDataLayerHelper;
 import org.microg.gms.wearable.WearableConnection;
 import org.microg.gms.wearable.WearableImpl;
 import org.microg.gms.wearable.proto.Connect;
@@ -156,11 +156,12 @@ public class BluetoothConnectionThread extends Thread implements Closeable {
                 } catch (IOException e) {
                     lastConnectError = e.getMessage();
                     Log.w(TAG, "Connection failed: " + e.getMessage());
-                    WearDiagnostics.info("rfcomm_outbound_failed address=" + config.address
-                            + " error=" + e.getMessage());
-                    if (lastConnectError != null && lastConnectError.contains("Broken pipe")) {
+                    if (lastConnectError != null && (lastConnectError.contains("Broken pipe")
+                            || lastConnectError.contains("write_local_connect"))) {
                         WearRfcommOutboundDefer.noteOutboundBrokenPipe(config.address);
                     }
+                    WearDiagnostics.info("rfcomm_outbound_failed address=" + config.address
+                            + " error=" + e.getMessage());
                     if (WearRfcommClientRaceRetry.shouldFastRetry(config, lastConnectError)) {
                         WearRfcommHandshakeBackoff.reset(config.address);
                         immediateRetry.set(true);
@@ -217,7 +218,7 @@ public class BluetoothConnectionThread extends Thread implements Closeable {
             throw new IOException("handshake backoff active for " + config.address);
         }
         if (WearRfcommOutboundDefer.shouldDeferOutbound(config.address)) {
-            throw new IOException("fix12 outbound deferred (await watch inbound) for " + config.address);
+            throw new IOException("fix13 outbound deferred for " + config.address);
         }
         if (WearableBtUuid.isExcludedNonWearOsBond(btDevice)) {
             throw new IOException("skipped non-Wear-OS bond " + btDevice.getName());
@@ -245,9 +246,11 @@ public class BluetoothConnectionThread extends Thread implements Closeable {
         isConnected = true;
         markActivity();
 
-        WearRePinDataLayerHelper.maybeApplyRePinMigration(config, wearableImpl.getContext());
+        WearRePinDataLayerHelper.maybeApplyRePinMigration(config,
+                wearableImpl.getContext(), wearableImpl);
         String migratingFrom = WearRePinDataLayerHelper.resolveMigratingFromForHandshake(
                 wearableImpl, config);
+
         ConnectHandshake.LocalIdentity local = new ConnectHandshake.LocalIdentity(
                 wearableImpl.getLocalNodeId(),
                 Build.MODEL,
@@ -266,6 +269,10 @@ public class BluetoothConnectionThread extends Thread implements Closeable {
         if (!btConn.handshake(context)) {
             String hsErr = btConn.getLastHandshakeError();
             lastConnectError = hsErr != null ? hsErr : "Bluetooth handshake failed";
+            if (hsErr != null && (hsErr.contains("Broken pipe")
+                    || hsErr.contains("write_local_connect"))) {
+                WearRfcommOutboundDefer.noteOutboundBrokenPipe(config.address);
+            }
             if (WearRfcommClientRaceRetry.shouldFastRetry(config, lastConnectError)) {
                 WearRfcommHandshakeBackoff.reset(config.address);
                 immediateRetry.set(true);

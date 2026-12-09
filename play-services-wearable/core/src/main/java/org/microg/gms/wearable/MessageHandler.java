@@ -99,14 +99,13 @@ public class MessageHandler extends ServerMessageListener {
                 new String[]{SettingsContract.CheckIn.ANDROID_ID},
                 c -> c.getLong(0));
 
-        String migratingFrom = null;
-        if (config.migrating) {
-            migratingFrom = WearRePinDataLayerHelper.resolveMigratingFromForHandshake(wearable, config);
-            if (migratingFrom != null) {
-                Log.i(TAG, "Migration handshake: migratingFromNodeId=" + migratingFrom);
-            } else {
-                Log.w(TAG, "Migration requested but no legacy primary phone node id");
-            }
+        WearRePinDataLayerHelper.maybeApplyRePinMigration(config, ctx, wearable);
+        String migratingFrom = WearRePinDataLayerHelper.resolveMigratingFromForHandshake(wearable,
+                config);
+        if (config.migrating && migratingFrom != null) {
+            Log.i(TAG, "Migration handshake: migratingFromNodeId=" + migratingFrom);
+        } else if (config.migrating) {
+            Log.w(TAG, "Migration requested but legacy primary phone node id unknown");
         }
 
         return ConnectHandshake.build(new ConnectHandshake.LocalIdentity(
@@ -126,10 +125,8 @@ public class MessageHandler extends ServerMessageListener {
         peerNodeId = connect.id;
         Log.d(TAG, "onConnect: " + connect);
 
-        if (!TextUtils.isEmpty(connect.migratingFromNodeId)) {
-            WearRePinDataLayerHelper.maybeCaptureMigratingFromPeer(
-                    wearable.getContext(), connect.migratingFromNodeId);
-        }
+        WearRePinDataLayerHelper.maybeCaptureMigratingFromPeer(wearable.getContext(),
+                connect.migratingFromNodeId);
 
         if (config.migrating) {
             Log.d(TAG, "config.migrating...");
