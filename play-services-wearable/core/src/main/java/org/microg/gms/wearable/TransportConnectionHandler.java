@@ -140,16 +140,25 @@ public class TransportConnectionHandler {
                 wearable.onConnectReceived(connection, config.nodeId, synthetic);
             }
 
-            if (config.migrating) {
-                wearable.onMigrationSucceeded(peerNodeId, config);
-                migrationSucceeded = true;
-            }
-
             Log.d(TAG, "Starting writer for " + peerNodeId);
             writer.start();
 
             Log.d(TAG, "Starting reader for " + peerNodeId);
             reader.start();
+
+            if (config.migrating) {
+                boolean matched = wearable.getAccountMatchCompanionService().runHandshakeBlocking(
+                        peerNodeId, config.address, writer);
+                if (matched) {
+                    wearable.onMigrationSucceeded(peerNodeId, config);
+                    migrationSucceeded = true;
+                } else {
+                    Log.e(TAG, "Account matching failed for " + peerNodeId
+                            + " — aborting migration attach");
+                    wearable.onMigrationFailed(peerNodeId, true);
+                    return;
+                }
+            }
 
             Log.d(TAG, "Blocking until network loop finishes for " + peerNodeId);
             reader.awaitFinished();

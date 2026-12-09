@@ -51,6 +51,9 @@ public final class RePinTransportPolicy {
         if (config.role == ROLE_CLIENT
                 && !org.microg.gms.wearable.bluetooth.WearRfcommOutboundDefer
                         .hasInboundAcceptForWatch(config.address)) {
+            if (wearable.getAccountMatchCompanionService().isActiveForAddress(config.address)) {
+                return false;
+            }
             WearDiagnostics.info("fix13_defer_outbound address=" + config.address
                     + " role=client reason=await_watch_inbound");
             return true;

@@ -10,17 +10,19 @@ message AccountMatchingMessage {
     enum Type {
         //UNRECOGNIZED = -1;
         UNSPECIFIED = 0;
-        GET_ACCOUNTS = 1;
-        ACCOUNTS_RESPONSE = 2;
-        REMOVE_ACCOUNTS = 3;
-        REMOVE_ACCOUNTS_CONFIRM = 4;
-        CANCEL = 5;
-        REMOTE_ERROR = 6;
+        // Stock GMS clockwork @ 25.24.31 uses 3–8 (legacy microG builds used 1–6).
+        GET_ACCOUNTS = 3;
+        ACCOUNTS_RESPONSE = 4;
+        REMOVE_ACCOUNTS = 5;
+        REMOVE_ACCOUNTS_CONFIRM = 6;
+        CANCEL = 7;
+        ERROR = 8;
     }
 
     optional int32 type = 1;
     repeated AccountMatchingEntry entries = 2;
     optional string exceptionMessage = 3;
+    optional int32 bitmask = 4;
 }
 
 message AccountMatchingEntry {

@@ -150,6 +150,7 @@ public class WearableImpl {
     private BleManager bleManager;
     private volatile ChannelManager channelManager;
     private NodeMigrationController migrationController;
+    private AccountMatchCompanionService accountMatchCompanionService;
     private NodeMigrationTracker migrationTracker;
     private volatile long lastAssetFetchTime = 0;
     private AssetFetcher assetFetcher;
@@ -220,6 +221,7 @@ public class WearableImpl {
         }).start();
 
         this.migrationController = new NodeMigrationController();
+        this.accountMatchCompanionService = new AccountMatchCompanionService(this);
         this.assetFetcher = new AssetFetcher(nodeDatabase, networkHandler);
         OobeSetupChannelGuard.get().setWatchReadyRelease(peerNodeId ->
                 networkHandler.post(() -> onOobeSetupWatchReady(peerNodeId)));
@@ -620,7 +622,8 @@ public class WearableImpl {
         }
         networkHandler.post(() -> {
             if (org.microg.gms.wearable.bluetooth.WearRfcommOutboundDefer.shouldDeferOutbound(
-                    address)) {
+                    address)
+                    && !accountMatchCompanionService.isActiveForAddress(address)) {
                 WearDiagnostics.info("fix13_outbound_deferred address=" + address
                         + " reason=" + reason);
                 return;
@@ -2798,6 +2801,10 @@ public class WearableImpl {
 
     public NodeMigrationController getMigrationController() {
         return migrationController;
+    }
+
+    public AccountMatchCompanionService getAccountMatchCompanionService() {
+        return accountMatchCompanionService;
     }
 
     public RpcHelper getRpcHelper() {

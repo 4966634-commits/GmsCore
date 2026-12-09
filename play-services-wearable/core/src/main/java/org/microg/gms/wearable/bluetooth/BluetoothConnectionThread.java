@@ -220,6 +220,9 @@ public class BluetoothConnectionThread extends Thread implements Closeable {
         if (WearRfcommOutboundDefer.shouldDeferOutbound(config.address)) {
             throw new IOException("fix13 outbound deferred for " + config.address);
         }
+        if (WearRfcommOutboundDefer.isAccountMatchBypassActive(config.address)) {
+            retryStrategy.reset();
+        }
         if (WearableBtUuid.isExcludedNonWearOsBond(btDevice)) {
             throw new IOException("skipped non-Wear-OS bond " + btDevice.getName());
         }

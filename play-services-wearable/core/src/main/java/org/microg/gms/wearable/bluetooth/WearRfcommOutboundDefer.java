@@ -18,8 +18,41 @@ public final class WearRfcommOutboundDefer {
 
     private static final ConcurrentHashMap<String, Long> deferUntilMs = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<String, Long> inboundAcceptMs = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<String, Long> accountMatchBypassUntilMs =
+            new ConcurrentHashMap<>();
+
+    private static final long ACCOUNT_MATCH_BYPASS_MS = 120_000L;
 
     private WearRfcommOutboundDefer() {}
+
+    public static void noteAccountMatchControlPlane(String address) {
+        if (address == null) return;
+        accountMatchBypassUntilMs.put(normalize(address),
+                System.currentTimeMillis() + ACCOUNT_MATCH_BYPASS_MS);
+        clearDeferForControlPlane(address);
+        WearDiagnostics.info("fix13_account_match_outbound_bypass address=" + address);
+    }
+
+    public static void clearAccountMatchControlPlane(String address) {
+        if (address == null) return;
+        accountMatchBypassUntilMs.remove(normalize(address));
+    }
+
+    public static void clearDeferForControlPlane(String address) {
+        if (address == null) return;
+        deferUntilMs.remove(normalize(address));
+    }
+
+    public static boolean isAccountMatchBypassActive(String address) {
+        if (address == null) return false;
+        Long bypass = accountMatchBypassUntilMs.get(normalize(address));
+        if (bypass == null) return false;
+        if (System.currentTimeMillis() < bypass) {
+            return true;
+        }
+        accountMatchBypassUntilMs.remove(normalize(address));
+        return false;
+    }
 
     public static void noteWatchInboundAccept(String address) {
         if (address == null) return;
@@ -46,6 +79,13 @@ public final class WearRfcommOutboundDefer {
 
     public static boolean shouldDeferOutbound(String address) {
         if (address == null) return false;
+        Long bypass = accountMatchBypassUntilMs.get(normalize(address));
+        if (bypass != null) {
+            if (System.currentTimeMillis() < bypass) {
+                return false;
+            }
+            accountMatchBypassUntilMs.remove(normalize(address));
+        }
         Long until = deferUntilMs.get(normalize(address));
         if (until == null) return false;
         if (System.currentTimeMillis() < until) {

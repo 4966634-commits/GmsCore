@@ -58,6 +58,14 @@ public class WearableWriter {
         return false;
     }
 
+    /** Control-plane account match and migration messages preempt bulk sync queue. */
+    public boolean enqueueFirst(RootMessage message) {
+        if (!closed.get()) {
+            return queue.offerFirst(message);
+        }
+        return false;
+    }
+
     public void requestHeartbeat() {
         if (closed.get())
             return;
