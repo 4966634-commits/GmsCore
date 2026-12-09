@@ -7,7 +7,19 @@ $ExpectedCertSha256 = "ff4ace5ef6ac2cc64324a5f1bf745ce2d27b77c79a785a7686004555a
 $ExpectedGitShort = "9883ac428"
 $ReportDir = "G:\CURSORWORKSPACE\PROJEKTY\CURSOR\oneplus-watch-app\raporty\p60-deploy-9883ac428"
 $StatusPath = Join-Path $ReportDir "DEPLOY-STATUS.txt"
-$GmsCoreRoot = "G:\CURSORWORKSPACE\PROJEKTY\CURSOR\GmsCore"
+$ExpectedGitFull = "9883ac428da092dbf6cdc788d43dbacc12d20306"
+
+function Resolve-GmsCoreRoot {
+    $candidates = @(
+        "G:\CURSORWORKSPACE\PROJEKTY\CURSOR\GmsCore",
+        "E:\ELFON_CURSOR\GmsCore",
+        "G:\CURSORWORKSPACE\PROJEKTY\GmsCore"
+    )
+    foreach ($p in $candidates) {
+        if (Test-Path (Join-Path $p "gradlew.bat")) { return $p }
+    }
+    return $null
+}
 
 function Invoke-Adb {
     param([Parameter(ValueFromRemainingArguments)] [string[]] $AdbArgs)
@@ -54,7 +66,25 @@ if (-not $certOk) {
     exit 5
 }
 
+$GmsCoreRoot = Resolve-GmsCoreRoot
+[void]$sb.AppendLine("gms_core_root: $GmsCoreRoot")
+if (-not $GmsCoreRoot) {
+    [void]$sb.AppendLine("ABORT: GmsCore repo not found (clone 4966634-commits/GmsCore)")
+    $sb.ToString() | Set-Content -Path $StatusPath -Encoding UTF8
+    exit 8
+}
+
 Push-Location $GmsCoreRoot
+git fetch origin cursor/wear-os-companion-b49c 2>&1 | Out-Null
+git checkout cursor/wear-os-companion-b49c 2>&1 | Out-Null
+git pull origin cursor/wear-os-companion-b49c 2>&1 | Out-Null
+$head = (git rev-parse HEAD 2>&1 | Out-String).Trim()
+[void]$sb.AppendLine("git_head: $head")
+if ($head -ne $ExpectedGitFull) {
+    git checkout $ExpectedGitFull 2>&1 | Out-Null
+    $head = (git rev-parse HEAD 2>&1 | Out-String).Trim()
+    [void]$sb.AppendLine("git_head_after_checkout: $head")
+}
 $env:GRADLE_MICROG_VERSION_WITHOUT_GIT = "1"
 & .\gradlew.bat :play-services-core:assembleMapboxHuaweiDebug "-PwearBuildGitSha=$ExpectedGitShort"
 $buildExit = $LASTEXITCODE
