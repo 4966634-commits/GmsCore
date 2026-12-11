@@ -39,6 +39,8 @@ import java.util.List;
 import static android.os.Build.VERSION.SDK_INT;
 import static org.microg.gms.common.Constants.GMS_PACKAGE_SIGNATURE_SHA1;
 import static org.microg.gms.common.Constants.GMS_SECONDARY_PACKAGE_SIGNATURE_SHA1;
+import static org.microg.gms.common.Constants.MICROG_PACKAGE_SIGNATURE_SHA1;
+import static org.microg.gms.common.Constants.WEAR_HW_DEBUG_PACKAGE_SIGNATURE_SHA1;
 
 public class PackageUtils {
 
@@ -95,7 +97,7 @@ public class PackageUtils {
     @Deprecated
     @Nullable
     public static String firstSignatureDigest(@NonNull Context context, @Nullable String packageName) {
-        return firstSignatureDigest(context, packageName, false);
+        return firstSignatureDigest(context, packageName, SDK_INT >= 28);
     }
 
     /**
@@ -113,7 +115,7 @@ public class PackageUtils {
     @Deprecated
     @Nullable
     public static String firstSignatureDigest(@NonNull PackageManager packageManager, @Nullable String packageName) {
-        return firstSignatureDigest(packageManager, packageName, false);
+        return firstSignatureDigest(packageManager, packageName, SDK_INT >= 28);
     }
 
     /**
@@ -123,6 +125,28 @@ public class PackageUtils {
     @Nullable
     public static String firstSignatureDigest(@NonNull PackageManager packageManager, String packageName, boolean useSigningInfo) {
         return bytesToSumString(firstSignatureDigestBytes(packageManager, packageName, useSigningInfo));
+    }
+
+    /**
+     * microG Self-Check "correct signature": stock Google platform digest (spoofed or real),
+     * official microG release cert, or Wear bounty debug -hw cert. Both PM digest paths must agree.
+     */
+    public static boolean packageHasSelfCheckTrustedSignature(@NonNull Context context, @Nullable String packageName) {
+        PackageManager pm = context.getPackageManager();
+        String modern = firstSignatureDigest(pm, packageName, true);
+        String legacy = firstSignatureDigest(pm, packageName, false);
+        if (modern == null || legacy == null || !modern.equalsIgnoreCase(legacy)) {
+            return false;
+        }
+        return isSelfCheckTrustedSignatureSha1(modern);
+    }
+
+    public static boolean isSelfCheckTrustedSignatureSha1(@Nullable String sha1) {
+        if (sha1 == null) return false;
+        return sha1.equalsIgnoreCase(GMS_PACKAGE_SIGNATURE_SHA1)
+                || sha1.equalsIgnoreCase(GMS_SECONDARY_PACKAGE_SIGNATURE_SHA1)
+                || sha1.equalsIgnoreCase(MICROG_PACKAGE_SIGNATURE_SHA1)
+                || sha1.equalsIgnoreCase(WEAR_HW_DEBUG_PACKAGE_SIGNATURE_SHA1);
     }
 
     /**
@@ -140,7 +164,7 @@ public class PackageUtils {
     @Deprecated
     @Nullable
     public static byte[] firstSignatureDigestBytes(@NonNull PackageManager packageManager, @Nullable String packageName) {
-        return firstSignatureDigestBytes(packageManager, packageName, false);
+        return firstSignatureDigestBytes(packageManager, packageName, SDK_INT >= 28);
     }
 
     /**
@@ -158,8 +182,24 @@ public class PackageUtils {
         }
         if (info == null) return null;
         if (SDK_INT >= 28 && useSigningInfo && info.signingInfo != null) {
-            if (!info.signingInfo.hasMultipleSigners()) {
-                for (Signature sig : info.signingInfo.getSigningCertificateHistory()) {
+            if (info.signingInfo.hasMultipleSigners()) {
+                for (Signature sig : info.signingInfo.getApkContentsSigners()) {
+                    byte[] digest = sha1bytes(sig.toByteArray());
+                    if (digest != null) {
+                        return digest;
+                    }
+                }
+            } else {
+                Signature[] history = info.signingInfo.getSigningCertificateHistory();
+                if (history != null) {
+                    for (Signature sig : history) {
+                        byte[] digest = sha1bytes(sig.toByteArray());
+                        if (digest != null) {
+                            return digest;
+                        }
+                    }
+                }
+                for (Signature sig : info.signingInfo.getApkContentsSigners()) {
                     byte[] digest = sha1bytes(sig.toByteArray());
                     if (digest != null) {
                         return digest;

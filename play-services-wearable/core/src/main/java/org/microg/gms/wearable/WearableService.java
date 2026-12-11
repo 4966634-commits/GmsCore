@@ -16,19 +16,46 @@
 
 package org.microg.gms.wearable;
 
+import android.Manifest;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.ServiceConnection;
+import android.os.Build;
+import android.os.IBinder;
+import android.os.Handler;
+import android.os.HandlerThread;
 import android.os.RemoteException;
+import android.util.Log;
+
+import androidx.annotation.RequiresPermission;
 
 import com.google.android.gms.common.Feature;
 import com.google.android.gms.common.api.CommonStatusCodes;
 import com.google.android.gms.common.internal.ConnectionInfo;
 import com.google.android.gms.common.internal.GetServiceRequest;
 import com.google.android.gms.common.internal.IGmsCallbacks;
+import com.google.android.gms.wearable.internal.NodeParcelable;
 
 import org.microg.gms.BaseService;
 import org.microg.gms.common.GmsService;
 import org.microg.gms.common.PackageUtils;
+import org.microg.gms.wearable.diag.WearDiagnostics;
+import org.microg.gms.wearable.diag.WearableServiceInitStatus;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 public class WearableService extends BaseService {
+
+    private static volatile WearableImpl activeWearable;
+
+    private WearableImpl wearable;
 
     public static final Feature[] FEATURES = new Feature[]{
             new Feature("app_client", 4L),
@@ -66,31 +93,180 @@ public class WearableService extends BaseService {
             new Feature("wear_notify_channel_flushed", 1L)
     };
 
-    private WearableImpl wearable;
+    private static final long INIT_TIMEOUT_SECONDS = 10;
+
+    private final CountDownLatch ready = new CountDownLatch(1);
+    private HandlerThread initThread;
+    private Handler initHandler;
+
+    private static final String CHANNEL_ID = "wearable_service";
 
     public WearableService() {
         super("GmsWearSvc", GmsService.WEAR);
     }
 
-    @Override
-    public void onCreate() {
-        super.onCreate();
-        ConfigurationDatabaseHelper configurationDatabaseHelper = new ConfigurationDatabaseHelper(getApplicationContext());
-        NodeDatabaseHelper nodeDatabaseHelper = new NodeDatabaseHelper(getApplicationContext());
-        wearable = new WearableImpl(getApplicationContext(), nodeDatabaseHelper, configurationDatabaseHelper);
+    /**
+     * Starts {@link WearableService} if needed and waits for {@link WearableImpl} init (e.g. diagnostics export).
+     */
+    public static WearableImpl ensureInitialized(Context context, long timeoutMs) {
+        WearDiagnostics.ensureInitialized(context);
+        Context app = context.getApplicationContext();
+        WearableImpl existing = activeWearable;
+        if (existing != null) return existing;
+
+        Intent intent = new Intent(app, WearableService.class);
+        intent.setComponent(new ComponentName(app, WearableService.class));
+        try {
+            app.startService(intent);
+            WearableServiceInitStatus.noteWarmupStep("startService_ok");
+        } catch (Exception e) {
+            WearableServiceInitStatus.setLastError("startService: " + e.getMessage());
+        }
+
+        final CountDownLatch bound = new CountDownLatch(1);
+        ServiceConnection connection = new ServiceConnection() {
+            @Override
+            public void onServiceConnected(ComponentName name, IBinder service) {
+                WearableServiceInitStatus.noteWarmupStep("bind_connected");
+                bound.countDown();
+            }
+
+            @Override
+            public void onServiceDisconnected(ComponentName name) {
+            }
+        };
+        try {
+            boolean boundOk = app.bindService(intent, connection, Context.BIND_AUTO_CREATE);
+            WearableServiceInitStatus.noteWarmupStep("bindService=" + boundOk);
+            if (boundOk) {
+                try {
+                    bound.await(Math.min(3000, Math.max(500, timeoutMs / 4)),
+                            TimeUnit.MILLISECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                try {
+                    app.unbindService(connection);
+                } catch (Exception ignored) {
+                }
+            }
+        } catch (Exception e) {
+            WearableServiceInitStatus.setLastError("bindService: " + e.getMessage());
+        }
+
+        long deadline = System.currentTimeMillis() + Math.max(500, timeoutMs);
+        while (System.currentTimeMillis() < deadline) {
+            existing = activeWearable;
+            if (existing != null) return existing;
+            try {
+                Thread.sleep(50);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+        if (activeWearable == null) {
+            WearableServiceInitStatus.setLastError("timeout_ms=" + timeoutMs + " status="
+                    + WearableServiceInitStatus.describe());
+        }
+        return activeWearable;
     }
 
     @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        WearDiagnostics.info("wear_service_onStartCommand");
+        return START_STICKY;
+    }
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        WearableServiceInitStatus.ensureInitialized(this);
+        WearableServiceInitStatus.onServiceCreateBegin();
+        WearDiagnostics.ensureInitialized(this);
+        createNotificationChannel();
+        initThread = new HandlerThread("WearableServiceInit");
+        initThread.start();
+        initHandler = new Handler(initThread.getLooper());
+        initHandler.post(() -> {
+            try {
+                Context ctx = getApplicationContext();
+                wearable = new WearableImpl(ctx,
+                        new NodeDatabaseHelper(ctx),
+                        new ConfigurationDatabaseHelper(ctx));
+                activeWearable = wearable;
+                WearableServiceInitStatus.onServiceInitSuccess();
+                wearable.ensureOutboundSecureRfcommToBondedWatches("wear_service_init_warmup");
+            } catch (Throwable t) {
+                Log.e("GmsWearSvc", "Wearable service init failed", t);
+                WearableServiceInitStatus.onServiceInitFailure(t);
+            } finally {
+                ready.countDown();
+            }
+        });
+    }
+
+    private void createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel channel = new NotificationChannel(
+                    CHANNEL_ID,
+                    "Wearable Connection",
+                    NotificationManager.IMPORTANCE_LOW
+            );
+            channel.setShowBadge(false);
+            NotificationManager nm = getSystemService(NotificationManager.class);
+            nm.createNotificationChannel(channel);
+        }
+    }
+
+    @RequiresPermission(Manifest.permission.BLUETOOTH_SCAN)
+    @Override
     public void onDestroy() {
         super.onDestroy();
-        wearable.stop();
+        initHandler.post(() -> {
+            WearableImpl impl = wearable;
+            if (impl != null) impl.stop();
+            if (activeWearable == impl) activeWearable = null;
+            initThread.quitSafely();
+        });
+    }
+
+    public static List<String> getConnectedNodeNames() {
+        WearableImpl impl = activeWearable;
+        if (impl == null) return Collections.emptyList();
+        List<String> names = new ArrayList<>();
+        for (NodeParcelable node : impl.getConnectedNodesParcelableList()) {
+            names.add(node.getDisplayName());
+        }
+        return names;
+    }
+
+    public static WearableImpl getActiveWearableOrNull() {
+        return activeWearable;
     }
 
     @Override
     public void handleServiceRequest(IGmsCallbacks callback, GetServiceRequest request, GmsService service) throws RemoteException {
         PackageUtils.getAndCheckCallingPackage(this, request.packageName);
+        OobeCompanionPairingCoordinator.get().noteCompanionWearBind(request.packageName);
+
+        boolean done;
+        try {
+            done = ready.await(INIT_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            callback.onPostInitComplete(CommonStatusCodes.INTERNAL_ERROR, null, null);
+            return;
+        }
+        WearableImpl impl = wearable;
+        if (!done || impl == null) {
+            callback.onPostInitComplete(CommonStatusCodes.INTERNAL_ERROR, null, null);
+            return;
+        }
+
         ConnectionInfo connectionInfo = new ConnectionInfo();
         connectionInfo.features = FEATURES;
-        callback.onPostInitCompleteWithConnectionInfo(CommonStatusCodes.SUCCESS, new WearableServiceImpl(this, wearable, request.packageName), connectionInfo);
+        callback.onPostInitCompleteWithConnectionInfo(CommonStatusCodes.SUCCESS,
+                new WearableServiceImpl(this, impl, request.packageName), connectionInfo);
     }
 }

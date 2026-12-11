@@ -182,6 +182,14 @@
         tools:ignore="ProtectedPermissions" />
 
     <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-permission android:name="android.permission.RECEIVE_SMS" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation"
+        tools:targetApi="s" />
     <uses-feature
         android:name="android.hardware.camera"
         android:required="false" />
@@ -208,6 +216,13 @@
         android:theme="@style/Theme.App">
 
         <library android:name="com.google.android.gms" />
+
+        <meta-data
+            android:name="org.microg.gms.wear.build_git_sha"
+            android:value="${wearGitSha}" />
+        <meta-data
+            android:name="org.microg.gms.wear.build_git_sha_short"
+            android:value="${wearGitShaShort}" />
 
         <!-- Provision -->
 
@@ -458,8 +473,36 @@
         </service>
 
         <activity
+            android:name="com.google.android.gms.GrantFakeSignaturePermissionActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.DeviceDefault.Dialog" />
+
+        <service
+            android:name="org.microg.gms.wearable.WearableMediaBridge"
+            android:exported="true"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <receiver
+            android:name="org.microg.gms.wearable.ServiceInfoReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name="org.microg.gms.wearable.WearOobeWarmupReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <activity
             android:name="com.google.android.gms.wearable.consent.TermsOfServiceActivity"
             android:process=":ui"
+            android:exported="true"
             android:configChanges="screenSize|orientation|keyboardHidden">
             <intent-filter>
                 <action android:name="com.google.android.gms.wearable.TOS"/>
@@ -893,6 +936,8 @@
         <!-- microG Settings activity-alias shown in Launcher -->
         <activity-alias
             android:name="org.microg.gms.ui.SettingsActivity"
+            android:enabled="true"
+            android:exported="true"
             android:icon="@mipmap/ic_app_settings"
             android:label="@string/gms_settings_name"
             android:roundIcon="@mipmap/ic_app_settings"
@@ -906,6 +951,30 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- Launcher under app label (ReVanced-style entry: opens full settings UI) -->
+        <activity-alias
+            android:name="org.microg.gms.ui.MicroGServicesLauncher"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_app"
+            android:label="@string/gms_app_name"
+            android:roundIcon="@mipmap/ic_app"
+            android:process=":ui"
+            android:targetActivity="org.microg.gms.ui.MainSettingsActivity"
+            android:taskAffinity="org.microg.gms.settings">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity
+            android:name="org.microg.gms.ui.MicroGPermissionSetupActivity"
+            android:exported="false"
+            android:process=":ui"
+            android:theme="@style/Theme.App.Translucent"
+            android:excludeFromRecents="true" />
+
         <activity
             android:name="org.microg.gms.ui.SettingsDashboardActivity"
             android:icon="@mipmap/ic_app_settings"
@@ -917,6 +986,8 @@
         <!-- microG Settings embedded in System Settings on SDK 23 and newer -->
         <activity-alias
             android:name="org.microg.gms.ui.SettingsActivityLink"
+            android:enabled="true"
+            android:exported="true"
             android:icon="@mipmap/ic_app_settings"
             android:label="@string/gms_settings_name"
             android:process=":ui"
@@ -1378,6 +1449,41 @@
             android:foregroundServiceType="mediaPlayback" />
 
         <service
+            android:name="org.microg.gms.findmydevice.WearableRingListenerService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/com.google.android.gms.mdm"
+                    android:scheme="wear" />
+            </intent-filter>
+        </service>
+
+        <activity
+            android:name="org.microg.gms.smartdevice.AccountChallengeActivity"
+            android:configChanges="keyboardHidden|keyboard|orientation|screenSize"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:process=":ui"
+            android:theme="@style/Theme.App" />
+
+        <activity
+            android:name="org.microg.gms.smartdevice.ConfirmTransferActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:process=":ui"
+            android:theme="@style/Theme.App.Translucent" />
+
+        <service
+            android:name="org.microg.gms.smartdevice.SourceDirectTransferService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.smartdevice.directtransfer.SourceDirectTransferService.START" />
+            </intent-filter>
+        </service>
+
+        <service
             android:name="org.microg.gms.findmydevice.gcm.GcmReceiverService"
             android:exported="false"
             android:process=":persistent"/>
@@ -1519,7 +1625,6 @@
                 <action android:name="com.google.android.gms.setup.auth.SecondDeviceAuth.START" />
                 <action android:name="com.google.android.gms.smartdevice.d2d.SourceDeviceService.START" />
                 <action android:name="com.google.android.gms.smartdevice.d2d.TargetDeviceService.START" />
-                <action android:name="com.google.android.gms.smartdevice.directtransfer.SourceDirectTransferService.START" />
                 <action android:name="com.google.android.gms.smartdevice.directtransfer.TargetDirectTransferService.START" />
                 <action android:name="com.google.android.gms.smartdevice.postsetup.PostSetupService.START" />
                 <action android:name="com.google.android.gms.smartdevice.setup.accounts.AccountsService.START" />

@@ -3,4 +3,5 @@
     tools:ignore="MissingDefaultResource">
     <cache-path name="octarine_camera_tmp" path="octa_camera_temp/"/>
     <cache-path name="mlkit_docscan" path="mlkit_docscan/"/>
+    <cache-path name="wear_diag" path="wear_diag/"/>
 </paths>

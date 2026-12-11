@@ -7,14 +7,16 @@ apply plugin: 'com.android.library'
 apply plugin: 'kotlin-android'
 apply plugin: 'maven-publish'
 apply plugin: 'signing'
+apply plugin: 'com.squareup.wire'
 
 dependencies {
     implementation project(':play-services-base-core')
+    implementation project(':play-services-core-proto')
 
     implementation project(':play-services-location')
     implementation project(':play-services-wearable')
 
-    implementation "org.microg:wearable:$wearableVersion"
+    testImplementation 'junit:junit:4.13.2'
 }
 
 android {
@@ -27,9 +29,12 @@ android {
         versionName version
         minSdkVersion androidMinSdk
         targetSdkVersion androidTargetSdk
+        buildConfigField "String", "WEAR_BUILD_GIT_SHA",
+                "\"${rootProject.hasProperty('wearBuildGitSha') ? wearBuildGitSha : 'unknown'}\""
     }
 
     buildFeatures {
+        buildConfig = true
         dataBinding = true
     }
 
@@ -48,6 +53,12 @@ android {
 
     kotlinOptions {
         jvmTarget = 1.8
+    }
+}
+
+wire {
+    java {
+
     }
 }
 
