@@ -40,6 +40,9 @@ public final class RePinTransportPolicy {
         if (wearable == null || config == null || TextUtils.isEmpty(config.address)) {
             return false;
         }
+        if (PhoneSwitchOobeTransportGate.allowsOutboundDuringSetup(wearable, config.address)) {
+            return false;
+        }
         if (!isRePinScenario(wearable, config.address)) {
             return false;
         }

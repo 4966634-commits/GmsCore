@@ -53,10 +53,13 @@ public final class WearRePinDataLayerHelper {
         if (config == null || context == null || wearable == null) return;
         if (config.migrating) return;
         if (config.role != ROLE_CLIENT && config.role != ROLE_SERVER) return;
-        if (!RePinTransportPolicy.isRePinScenario(wearable, config.address)) {
+        boolean phoneSwitchSetup = PhoneSwitchOobeTransportGate.allowsOutboundDuringSetup(
+                wearable, config.address);
+        if (!RePinTransportPolicy.isRePinScenario(wearable, config.address)
+                && !phoneSwitchSetup) {
             return;
         }
-        if (TextUtils.isEmpty(getLegacyPrimaryPhoneNodeId(context))) {
+        if (TextUtils.isEmpty(getLegacyPrimaryPhoneNodeId(context)) && !phoneSwitchSetup) {
             return;
         }
         config.migrating = true;

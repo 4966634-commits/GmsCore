@@ -158,7 +158,8 @@ public class BluetoothConnectionThread extends Thread implements Closeable {
                     Log.w(TAG, "Connection failed: " + e.getMessage());
                     if (lastConnectError != null && (lastConnectError.contains("Broken pipe")
                             || lastConnectError.contains("write_local_connect"))) {
-                        WearRfcommOutboundDefer.noteOutboundBrokenPipe(config.address);
+                        WearRfcommOutboundDefer.noteOutboundBrokenPipe(
+                                config.address, wearableImpl);
                     }
                     WearDiagnostics.info("rfcomm_outbound_failed address=" + config.address
                             + " error=" + e.getMessage());
@@ -217,7 +218,7 @@ public class BluetoothConnectionThread extends Thread implements Closeable {
         if (WearRfcommHandshakeBackoff.isInBackoff(config.address)) {
             throw new IOException("handshake backoff active for " + config.address);
         }
-        if (WearRfcommOutboundDefer.shouldDeferOutbound(config.address)) {
+        if (WearRfcommOutboundDefer.shouldDeferOutbound(config.address, wearableImpl)) {
             throw new IOException("fix13 outbound deferred for " + config.address);
         }
         if (WearRfcommOutboundDefer.isAccountMatchBypassActive(config.address)) {
@@ -274,7 +275,7 @@ public class BluetoothConnectionThread extends Thread implements Closeable {
             lastConnectError = hsErr != null ? hsErr : "Bluetooth handshake failed";
             if (hsErr != null && (hsErr.contains("Broken pipe")
                     || hsErr.contains("write_local_connect"))) {
-                WearRfcommOutboundDefer.noteOutboundBrokenPipe(config.address);
+                WearRfcommOutboundDefer.noteOutboundBrokenPipe(config.address, wearableImpl);
             }
             if (WearRfcommClientRaceRetry.shouldFastRetry(config, lastConnectError)) {
                 WearRfcommHandshakeBackoff.reset(config.address);

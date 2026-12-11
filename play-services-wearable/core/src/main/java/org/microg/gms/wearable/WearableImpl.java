@@ -622,7 +622,7 @@ public class WearableImpl {
         }
         networkHandler.post(() -> {
             if (org.microg.gms.wearable.bluetooth.WearRfcommOutboundDefer.shouldDeferOutbound(
-                    address)
+                    address, WearableImpl.this)
                     && !accountMatchCompanionService.isActiveForAddress(address)) {
                 WearDiagnostics.info("fix13_outbound_deferred address=" + address
                         + " reason=" + reason);

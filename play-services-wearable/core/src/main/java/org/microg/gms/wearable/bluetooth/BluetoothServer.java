@@ -267,7 +267,7 @@ public class BluetoothServer implements Closeable {
                 Log.d(TAG, "Client connected from: " + peer);
                 WearDiagnostics.info("rfcomm_inbound_server_accept address=" + peer
                         + " config_name=" + (config.name != null ? config.name : "server"));
-                WearRfcommOutboundDefer.noteWatchInboundAccept(peer);
+                WearRfcommOutboundDefer.noteWatchInboundAccept(peer, wearable);
                 handleConnection(clientSocket);
             }
         }
